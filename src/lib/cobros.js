@@ -15,9 +15,9 @@
 // Un cobro por link o QR pasa a pagado únicamente cuando la API de pagos
 // recibe la confirmación del medio de pago. Acá sólo se muestra.
 
-import { montoValido } from "./validaciones.js";
 import { pesos } from "./estados.js";
 import { tCastellano } from "./idioma.js";
+import { conClave } from "./listas.js";
 
 // ------------------------------------------------------------
 // Cómo se pagó
@@ -25,18 +25,17 @@ import { tCastellano } from "./idioma.js";
 // "enElLocal" son los que el negocio anota a mano porque la plata ya la
 // tiene en la mano. Los otros los crea la API de pagos.
 //
-// `palabra` es la de castellano (la misma del diccionario, casos.cobros.medio):
-// quien muestra el medio en otro idioma pide palabraDelMedio(clave, t).
-export const MEDIOS = {
-  efectivo: { clave: "efectivo", palabra: tCastellano("casos.cobros.medio.efectivo"), enElLocal: true },
-  transferencia: { clave: "transferencia", palabra: tCastellano("casos.cobros.medio.transferencia"), enElLocal: true },
-  tarjeta: { clave: "tarjeta", palabra: tCastellano("casos.cobros.medio.tarjeta"), enElLocal: true },
-  link: { clave: "link", palabra: tCastellano("casos.cobros.medio.link"), enElLocal: false },
-  qr: { clave: "qr", palabra: tCastellano("casos.cobros.medio.qr"), enElLocal: false },
+// La palabra de cada medio sale del diccionario: palabraDelMedio(clave, t).
+export const MEDIOS = conClave({
+  efectivo: { enElLocal: true },
+  transferencia: { enElLocal: true },
+  tarjeta: { enElLocal: true },
+  link: { enElLocal: false },
+  qr: { enElLocal: false },
   // Los cobros anotados antes de que existiera esta tabla (012): se sabe
   // cuánto y cuándo, no cómo.
-  sin_dato: { clave: "sin_dato", palabra: tCastellano("casos.cobros.medio.sin_dato"), enElLocal: true },
-};
+  sin_dato: { enElLocal: true },
+});
 
 export const MEDIOS_DEL_LOCAL = ["efectivo", "transferencia", "tarjeta"];
 export const MEDIOS_EN_LINEA = ["link", "qr"];
@@ -51,51 +50,15 @@ export const palabraDelMedio = (clave, t = tCastellano) => t(`casos.cobros.medio
 // Mismo formato que los estados del caso y del turno: palabra, ícono y
 // color, porque la cartilla pide las tres cosas juntas. El verde queda para
 // la plata que entró; lo que espera algo, en ámbar; lo que no va a entrar,
-// en gris.
-export const ESTADOS_COBRO = {
-  pendiente: {
-    clave: "pendiente",
-    palabra: tCastellano("casos.cobros.estado.pendiente"),
-    icono: "reloj",
-    texto: "text-espera",
-    cuenta: false,
-  },
-  pagado: {
-    clave: "pagado",
-    palabra: tCastellano("casos.cobros.estado.pagado"),
-    icono: "listo",
-    texto: "text-completo",
-    cuenta: true,
-  },
-  rechazado: {
-    clave: "rechazado",
-    palabra: tCastellano("casos.cobros.estado.rechazado"),
-    icono: "alerta",
-    texto: "text-rojo",
-    cuenta: false,
-  },
-  vencido: {
-    clave: "vencido",
-    palabra: tCastellano("casos.cobros.estado.vencido"),
-    icono: "reloj",
-    texto: "text-tinta-suave",
-    cuenta: false,
-  },
-  anulado: {
-    clave: "anulado",
-    palabra: tCastellano("casos.cobros.estado.anulado"),
-    icono: "cruz",
-    texto: "text-tinta-suave line-through",
-    cuenta: false,
-  },
-  devuelto: {
-    clave: "devuelto",
-    palabra: tCastellano("casos.cobros.estado.devuelto"),
-    icono: "deshacer",
-    texto: "text-tinta-suave",
-    cuenta: false,
-  },
-};
+// en gris. La palabra sale del diccionario: palabraDelCobro(estado, t).
+export const ESTADOS_COBRO = conClave({
+  pendiente: { icono: "reloj", texto: "text-espera", cuenta: false },
+  pagado: { icono: "listo", texto: "text-completo", cuenta: true },
+  rechazado: { icono: "alerta", texto: "text-rojo", cuenta: false },
+  vencido: { icono: "reloj", texto: "text-tinta-suave", cuenta: false },
+  anulado: { icono: "cruz", texto: "text-tinta-suave line-through", cuenta: false },
+  devuelto: { icono: "deshacer", texto: "text-tinta-suave", cuenta: false },
+});
 
 export const estadoDeCobro = (estado) => ESTADOS_COBRO[estado] ?? ESTADOS_COBRO.pendiente;
 
@@ -178,14 +141,14 @@ export function descuentoDelCaso(caso, aprobado = 0) {
   return 0;
 }
 
-// Lo que se ofrece para cobrar al abrir el formulario: lo que falta. Si ya
-// está todo cobrado o pedido, nada (el campo arranca vacío).
+// Lo que se ofrece para cobrar o pedir por link: lo que falta. "falta" ya
+// descuenta lo que se está esperando, así que no se pide dos veces lo mismo.
+// Si ya está todo cobrado o pedido, nada (el campo arranca vacío).
 export const montoSugerido = (cuenta) => (cuenta.falta > 0 ? cuenta.falta : null);
 
-// El monto de UN cobro: números, sin puntos, mayor que cero. A diferencia
-// del campo de SCRUM-74 (cobroValido), acá el cero no tiene sentido: un
-// cobro de cero no es un cobro. "Se entregó sin cobrar" se anota al cerrar.
-export const montoDeCobroValido = (valor = "") => montoValido(valor);
+// El monto de UN cobro es montoValido() de validaciones.js: números, sin
+// puntos, mayor que cero. A diferencia del campo de SCRUM-74 (cobroValido),
+// un cobro de cero no es un cobro. "Se entregó sin cobrar" se anota al cerrar.
 
 // Si un cobro se puede anular desde la pantalla. Misma regla que
 // anular_cobro() en la base: lo pendiente y lo pagado en el local sí; un
@@ -246,10 +209,6 @@ export function conCobro(d, cobro) {
 // Pedir un pago por link o QR (la API de pagos, src/lib/pagos.js)
 // ------------------------------------------------------------
 
-// Lo que tiene sentido pedir: lo que falta. "falta" ya descuenta lo que se
-// está esperando, así que no se pide dos veces lo mismo.
-export const montoParaPedir = (cuenta) => (cuenta.falta > 0 ? cuenta.falta : null);
-
 // Los cobros en línea que siguen esperando: mientras haya alguno, la
 // pantalla le pregunta a la base cada tanto si ya se pagó.
 export const hayPagosEnCamino = (cobros = []) =>
@@ -279,9 +238,7 @@ export function mensajeDePago({ negocio, cliente, monto, link }, t = tCastellano
 
 // Lo aprobado de un caso: la suma de sus pasos aprobados.
 export const aprobadoDelCaso = (pasos = [], casoId) =>
-  pasos
-    .filter((p) => p.caso_id === casoId && p.estado === "aprobado")
-    .reduce((s, p) => s + Number(p.monto), 0);
+  suma(pasos.filter((p) => p.caso_id === casoId && p.estado === "aprobado"));
 
 // Si se sabe cuánto debe. Un caso abierto, sí: lo que falta es lo que
 // falta. Uno entregado, sólo si se cerró con este sistema o tiene algo

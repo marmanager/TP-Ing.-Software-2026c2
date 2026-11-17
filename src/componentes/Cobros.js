@@ -23,16 +23,15 @@ import {
   MEDIOS_EN_LINEA,
   hayPagosEnCamino,
   mensajeDePago,
-  montoParaPedir,
   cuentaDelCaso,
   estadoDeCobro,
-  montoDeCobroValido,
   montoSugerido,
   palabraDelCobro,
   palabraDelMedio,
   sePuedeAnular,
 } from "@/lib/cobros";
 import { pesos } from "@/lib/estados";
+import { montoValido } from "@/lib/validaciones";
 import { cuando } from "@/lib/fechas";
 import { textoDeError } from "@/lib/idioma";
 import { useIdioma } from "@/lib/useIdioma";
@@ -190,7 +189,7 @@ export default function SeccionCobros({
 
   const cuenta = cuentaDelCaso({ aprobado, cobros, descuento });
   const frase = fraseDeLaCuenta(cuenta, t, locale);
-  const enLinea = datos.pagosEnLinea ?? { disponible: false, motivo: null };
+  const enLinea = datos.pagosEnLinea ?? { disponible: false };
   useEffect(() => {
     let vivo = true;
     datos.estadoMercadoPago().then(r => {
@@ -275,7 +274,7 @@ export default function SeccionCobros({
   }
 
   function abrirPedido() {
-    const sugerido = montoParaPedir(cuenta);
+    const sugerido = montoSugerido(cuenta);
     setMontoPedido(sugerido ? String(sugerido) : "");
     setMedioPedido("link");
     setError(null);
@@ -473,7 +472,7 @@ export default function SeccionCobros({
               ejemplo="60000"
               inputMode="numeric"
               error={
-                montoPedido.trim() && !montoDeCobroValido(montoPedido)
+                montoPedido.trim() && !montoValido(montoPedido)
                   ? t("casos.cobros.montoInvalido")
                   : null
               }
@@ -513,7 +512,7 @@ export default function SeccionCobros({
               <Boton
                 icono="listo"
                 motivo={
-                  guardando ? t("casos.cobros.armandoElPedido") : !montoDeCobroValido(montoPedido) ? t("casos.cobros.faltaElMonto") : null
+                  guardando ? t("casos.cobros.armandoElPedido") : !montoValido(montoPedido) ? t("casos.cobros.faltaElMonto") : null
                 }
                 onClick={pedir}
               >
@@ -583,7 +582,7 @@ export default function SeccionCobros({
                 }
                 ejemplo="20000"
                 inputMode="numeric"
-                error={monto.trim() && !montoDeCobroValido(monto) ? t("casos.cobros.montoInvalido") : null}
+                error={monto.trim() && !montoValido(monto) ? t("casos.cobros.montoInvalido") : null}
                 value={monto}
                 onChange={(ev) => setMonto(ev.target.value)}
               />
@@ -601,7 +600,7 @@ export default function SeccionCobros({
                 <Boton
                   icono="listo"
                   motivo={
-                    guardando ? t("casos.cobros.anotando") : !montoDeCobroValido(monto) ? t("casos.cobros.faltaElMonto") : null
+                    guardando ? t("casos.cobros.anotando") : !montoValido(monto) ? t("casos.cobros.faltaElMonto") : null
                   }
                   onClick={anotar}
                 >

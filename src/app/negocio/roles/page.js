@@ -15,7 +15,7 @@ import { Cargando, Tarjeta, TituloPantalla, Vacio } from "@/componentes/ui";
 
 export default function Roles() {
   const datos = useDatos();
-  const { usuario, haySupabase } = useAuth();
+  const { usuario, hayApi } = useAuth();
   const { t } = useIdioma();
   useTitulo(t("negocio.roles.titulo"));
   const puedeManejar = puede(usuario, "manejar_roles");
@@ -23,11 +23,11 @@ export default function Roles() {
 
   // Se vuelven a pedir si una recarga de los datos los dejó sin leer.
   useEffect(() => {
-    if (haySupabase && sinRoles) datos.cargarRoles();
+    if (hayApi && sinRoles) datos.cargarRoles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [haySupabase, sinRoles]);
+  }, [hayApi, sinRoles]);
 
-  if (!haySupabase) {
+  if (!hayApi) {
     return (
       <>
         <Volver />

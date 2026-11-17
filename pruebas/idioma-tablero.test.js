@@ -97,14 +97,15 @@ test("todo destino de Navegacion.js es un módulo conocido o tiene su palabra pr
 
 // ---------- el Inicio ----------
 
-test("el catálogo del Inicio: castellano igual a las constantes, inglés completo y con los nombres de los módulos", () => {
+test("el catálogo del Inicio: castellano completo, inglés completo y con los nombres de los módulos", () => {
   for (const def of Object.values(CATALOGO)) {
     const delEs = traducirDelCatalogo(def);
-    assert.deepEqual(delEs, def, def.clave);
+    const textos = [delEs.nombre, delEs.queMuestra, ...(delEs.filtros ?? []).map((f) => f.palabra)];
+    assert.ok(textos.every((x) => !x.startsWith("inicio.")), `${def.clave}: falta en castellano`);
     const delEn = traducirDelCatalogo(def, tEn);
-    assert.notEqual(delEn.nombre, def.nombre, `${def.clave}: nombre en inglés`);
-    assert.notEqual(delEn.queMuestra, def.queMuestra, `${def.clave}: queMuestra en inglés`);
-    for (const f of delEn.filtros ?? []) assert.notEqual(f.palabra, def.filtros.find((x) => x.clave === f.clave).palabra, f.clave);
+    assert.notEqual(delEn.nombre, delEs.nombre, `${def.clave}: nombre en inglés`);
+    assert.notEqual(delEn.queMuestra, delEs.queMuestra, `${def.clave}: queMuestra en inglés`);
+    for (const f of delEn.filtros ?? []) assert.notEqual(f.palabra, delEs.filtros.find((x) => x.clave === f.clave).palabra, f.clave);
   }
   const modulo = { agenda: "agenda", inventario: "inventario", aprobar: "presupuesto", equipo: "equipo", clientes: "clientes", historial: "historial" };
   for (const [tarjeta, clave] of Object.entries(modulo)) {

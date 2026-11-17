@@ -8,12 +8,16 @@
 //
 // La tabla `usuario` liga la cuenta con su negocio, y de ahí cuelgan todas
 // las políticas de Row Level Security (supabase/005_rls.sql y 008_permisos.sql).
+//
+// Sin API configurada, api() ya contesta { ok: false, error: { codigo:
+// "sin_api" } }: las acciones de acá no lo vuelven a chequear.
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { nombreDeLaCuenta } from "./ingreso-google.js";
 import { alPedirConSesion, alVencerLaSesion, API, mandar, quitar, reemplazar, traer } from "./api.js";
 import {
   borrar as borrarSesion,
+  conStorage,
   guardar as guardarSesion,
   leer as leerSesion,
   sesionDeRespuesta,
@@ -27,68 +31,30 @@ const LLAVE_INVITACION = "marmanager.invitacion";
 const Contexto = createContext(null);
 
 // Si alguien llegó por una invitación y tuvo que crearse la cuenta primero,
-// nos guardamos el código para no hacerle buscar el link de nuevo.
+// nos guardamos el código para no hacerle buscar el link de nuevo. El mail a
+// confirmar se guarda al crear la cuenta, porque todavía no hay sesión de
+// donde sacarlo.
 //
-// Va en localStorage y no en sessionStorage a propósito: el enlace del mail
+// Van en localStorage y no en sessionStorage a propósito: el enlace del mail
 // de confirmación abre una pestaña NUEVA, y sessionStorage no cruza pestañas.
-// Con sessionStorage el código se perdía justo en el momento en que hacía
-// falta, y la persona caía en "Crear tu negocio" sin forma de volver.
-export function recordarInvitacion(codigo) {
-  try {
-    window.localStorage.setItem(LLAVE_INVITACION, codigo);
-  } catch {
-    // Si el navegador no deja guardar, siempre queda volver a abrir el link.
-  }
-}
-
-export function invitacionPendiente() {
-  try {
-    return window.localStorage.getItem(LLAVE_INVITACION);
-  } catch {
-    return null;
-  }
-}
-
-export function olvidarInvitacion() {
-  try {
-    window.localStorage.removeItem(LLAVE_INVITACION);
-  } catch {
-    // No pasa nada: en el peor caso se vuelve a ofrecer una invitación usada,
-    // y la pantalla de unirme avisa que ya no sirve.
-  }
-}
-
-// A qué mail hay que confirmar. Se guarda al crear la cuenta, porque en ese
-// momento todavía no hay sesión de donde sacarlo. En localStorage por lo
-// mismo: la confirmación se abre en otra pestaña.
-export function mailAConfirmar() {
-  try {
-    return window.localStorage.getItem(LLAVE_MAIL);
-  } catch {
-    return null;
-  }
-}
-
-export function olvidarMail() {
-  try {
-    window.localStorage.removeItem(LLAVE_MAIL);
-  } catch {
-    // Si no se puede borrar, lo peor que pasa es repetir el aviso de que
-    // el mail quedó confirmado.
-  }
-}
+// Si el navegador no deja guardar, conStorage se calla: siempre queda volver
+// a abrir el link.
+export const recordarInvitacion = (codigo) => conStorage(null, (s) => s.setItem(LLAVE_INVITACION, codigo));
+export const invitacionPendiente = () => conStorage(null, (s) => s.getItem(LLAVE_INVITACION));
+export const olvidarInvitacion = () => conStorage(null, (s) => s.removeItem(LLAVE_INVITACION));
+export const mailAConfirmar = () => conStorage(null, (s) => s.getItem(LLAVE_MAIL));
+export const olvidarMail = () => conStorage(null, (s) => s.removeItem(LLAVE_MAIL));
 
 export function AuthProvider({ children }) {
-  const hayCuentas = Boolean(API);
+  // La API también resuelve si Google está habilitado, y devuelve un error
+  // legible si la configuración externa todavía no está completa.
+  const hayApi = Boolean(API);
   const [sesion, setSesion] = useState(null);
   const [usuario, setUsuario] = useState(null);
   const [cargando, setCargando] = useState(true);
   // Se prende cuando la persona entró por el enlace de "recuperar contraseña",
   // para dejarla llegar a /nueva-contrasena aunque ya tenga sesión y negocio.
   const [recuperando, setRecuperando] = useState(false);
-  // La API resuelve si Google está habilitado y devuelve un error legible si
-  // la configuración externa todavía no está completa.
-  const hayGoogle = hayCuentas;
 
   // Toda llamada autenticada pasa por acá antes de salir. Así usa el token
   // vigente aunque otra llamada lo haya renovado, y mantiene el estado de
@@ -144,7 +110,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let vivo = true;
 
-    if (!hayCuentas) {
+    if (!hayApi) {
       setCargando(false);
       return () => {
         vivo = false;
@@ -223,53 +189,45 @@ export function AuthProvider({ children }) {
     return () => { activo = false; clearInterval(timer); };
   }, [sesion?.access_token, usuario?.negocio_id]);
 
-  const acciones = useMemo(
-    () => ({
-      // Devuelven { ok: true, ... } o { ok: false, error: { codigo, mensaje } }.
+  const acciones = useMemo(() => {
+    const token = sesion?.access_token;
 
-      async tokenActual() {
-        return tokenVigente();
-      },
+    // Vuelve a leer la fila de `usuario` después de algo que cambia el
+    // negocio, el rol o el perfil.
+    const releer = async () => {
+      if (sesion?.user) setUsuario(await traerUsuario(sesion.user, token));
+    };
+    const yReleer = async (r) => {
+      if (!r.ok) return r;
+      await releer();
+      return { ok: true };
+    };
+    const entrar = (r) => {
+      const propia = sesionDeRespuesta(r.datos);
+      guardarSesion(null, propia);
+      setSesion(sesionParaLaApp(propia));
+      setUsuario(r.datos.usuario ?? null);
+    };
+
+    // Devuelven { ok: true, ... } o { ok: false, error: { codigo, mensaje } }.
+    return {
+      tokenActual: tokenVigente,
 
       async crearCuenta({ nombre, email, telefono, contrasena }) {
-        if (!hayCuentas)
-          return {
-            ok: false,
-            error: {
-              codigo: "sin_api_crear",
-              mensaje: "Para crear una cuenta hace falta que el sistema esté conectado a la API.",
-            },
-          };
         const r = await mandar("/cuentas", { nombre, email, telefono, contrasena });
-        if (!r.ok) return { ok: false, error: r.error };
+        if (!r.ok) return r;
         if (r.datos.necesita_confirmar) {
-          try { window.localStorage.setItem(LLAVE_MAIL, email.trim()); } catch {}
+          conStorage(null, (s) => s.setItem(LLAVE_MAIL, email.trim()));
           return { ok: true, necesitaConfirmar: true, email: email.trim() };
         }
-        if (r.datos.token && r.datos.refresh_token) {
-          const propia = sesionDeRespuesta(r.datos);
-          guardarSesion(null, propia);
-          setSesion(sesionParaLaApp(propia));
-          setUsuario(r.datos.usuario ?? null);
-        }
+        if (r.datos.token && r.datos.refresh_token) entrar(r);
         return { ok: true, necesitaConfirmar: false };
       },
 
       async iniciarSesion({ email, contrasena }) {
-        if (!hayCuentas)
-          return {
-            ok: false,
-            error: {
-              codigo: "sin_api_entrar",
-              mensaje: "Para iniciar sesión hace falta que el sistema esté conectado a la API.",
-            },
-          };
         const r = await mandar("/sesiones", { email, contrasena });
-        if (!r.ok) return { ok: false, error: r.error };
-        const propia = sesionDeRespuesta(r.datos);
-        guardarSesion(null, propia);
-        setSesion(sesionParaLaApp(propia));
-        setUsuario(r.datos.usuario ?? null);
+        if (!r.ok) return r;
+        entrar(r);
         return { ok: true };
       },
 
@@ -282,22 +240,14 @@ export function AuthProvider({ children }) {
       // Pide sólo quién es la persona: NO conecta Google Calendar, que es un
       // permiso aparte (src/lib/google-calendar-server.js).
       async entrarConGoogle() {
-        if (!hayCuentas)
-          return {
-            ok: false,
-            error: {
-              codigo: "sin_api_google",
-              mensaje: "Para entrar con Google hace falta que el sistema esté conectado a la API.",
-            },
-          };
         const r = await mandar("/sesiones/google", {});
-        if (!r.ok) return { ok: false, error: r.error };
+        if (!r.ok) return r;
         window.location.assign(r.datos.url);
         return { ok: true };
       },
 
       async cerrarSesion() {
-        if (sesion?.access_token) await quitar("/sesiones", sesion.access_token);
+        if (token) await quitar("/sesiones", token);
         borrarSesion();
         setSesion(null);
         setUsuario(null);
@@ -305,27 +255,20 @@ export function AuthProvider({ children }) {
         return { ok: true };
       },
 
+      // La respuesta de la API no se mira a propósito: no dice si el mail
+      // existe. Sólo se avisa si no hay API a la que pedírselo.
       async pedirResetContrasena(email) {
-        if (!hayCuentas)
-          return {
-            ok: false,
-            error: {
-              codigo: "sin_api_recuperar",
-              mensaje: "Para recuperar la contraseña hace falta que el sistema esté conectado a la API.",
-            },
-          };
-        await mandar("/sesiones/recuperar", { email });
-        return { ok: true };
+        const r = await mandar("/sesiones/recuperar", { email });
+        return r.error?.codigo === "sin_api" ? r : { ok: true };
       },
 
       // "anterior" es la contraseña de ahora, para cambiarla desde Mi perfil:
       // la API la comprueba. Desde el link del mail de recuperación no hay
       // anterior, y la API lo reconoce por cómo se abrió la sesión.
       async definirContrasena(nueva, { anterior } = {}) {
-        if (!hayCuentas) return { ok: false, error: { codigo: "sin_sesion", mensaje: "No hay una sesión abierta." } };
         const r = await mandar("/sesiones/contrasena",
-          { contrasena: nueva, ...(anterior ? { contrasena_actual: anterior } : {}) }, sesion?.access_token);
-        if (!r.ok) return { ok: false, error: r.error };
+          { contrasena: nueva, ...(anterior ? { contrasena_actual: anterior } : {}) }, token);
+        if (!r.ok) return r;
         const propia = leerSesion();
         if (propia) guardarSesion(null, { ...propia, recuperando: false });
         setRecuperando(false);
@@ -333,50 +276,32 @@ export function AuthProvider({ children }) {
       },
 
       async reenviarConfirmacion(email) {
-        if (!hayCuentas) return { ok: false, error: { codigo: "sin_sesion", mensaje: "No hay una sesión abierta." } };
         const r = await mandar("/cuentas/confirmacion", { email });
-        return r.ok ? { ok: true } : { ok: false, error: r.error };
+        return r.ok ? { ok: true } : r;
       },
 
       // Los negocios de la cuenta (docs/multinegocio.md): uno por cada ficha
       // de equipo que tiene. Sin la 038 corrida la función no existe y da
       // ok: false; quien la usa sigue como antes, con el negocio activo.
       async misNegocios() {
-        if (!hayCuentas) return { ok: false, error: { codigo: "sin_sesion", mensaje: "No hay una sesión abierta." } };
-        const r = await traer("/cuenta/negocios", sesion?.access_token);
-        return r.ok ? { ok: true, negocios: r.datos.negocios ?? [] } : { ok: false, error: r.error };
+        const r = await traer("/cuenta/negocios", token);
+        return r.ok ? { ok: true, negocios: r.datos.negocios ?? [] } : r;
       },
 
       // Pasa la cuenta a otro de sus negocios. La base verifica que tenga
       // ficha ahí y copia el rol de esa ficha (038). Después se vuelve a leer
       // la fila de usuario, y con eso datos.js carga el negocio nuevo.
-      async entrarAlNegocio(negocioId) {
-        if (!hayCuentas) return { ok: false, error: { codigo: "sin_sesion", mensaje: "No hay una sesión abierta." } };
-        const r = await mandar("/cuenta/negocio", { negocio_id: negocioId }, sesion?.access_token);
-        if (!r.ok) return { ok: false, error: r.error };
-        if (sesion?.user) setUsuario(await traerUsuario(sesion.user, sesion.access_token));
-        return { ok: true };
-      },
+      entrarAlNegocio: async (negocioId) =>
+        yReleer(await mandar("/cuenta/negocio", { negocio_id: negocioId }, token)),
 
       // La vista maestra (docs/vista-maestra.md): mirar todos los negocios de
       // la cuenta sin cambiar nada. Como la visita entre sedes, cada negocio
       // que se mira pasa a ser el activo; la base frena toda escritura
       // mientras dure (076).
-      async entrarAVistaMaestra() {
-        if (!hayCuentas) return { ok: false, error: { codigo: "sin_sesion", mensaje: "No hay una sesión abierta." } };
-        const r = await mandar("/vista-maestra", {}, sesion?.access_token);
-        if (!r.ok) return { ok: false, error: r.error };
-        if (sesion?.user) setUsuario(await traerUsuario(sesion.user, sesion.access_token));
-        return { ok: true };
-      },
+      entrarAVistaMaestra: async () => yReleer(await mandar("/vista-maestra", {}, token)),
 
-      async mirarEnVistaMaestra(negocioId) {
-        if (!hayCuentas) return { ok: false, error: { codigo: "sin_sesion", mensaje: "No hay una sesión abierta." } };
-        const r = await mandar("/vista-maestra/negocio", { negocio_id: negocioId }, sesion?.access_token);
-        if (!r.ok) return { ok: false, error: r.error };
-        if (sesion?.user) setUsuario(await traerUsuario(sesion.user, sesion.access_token));
-        return { ok: true };
-      },
+      mirarEnVistaMaestra: async (negocioId) =>
+        yReleer(await mandar("/vista-maestra/negocio", { negocio_id: negocioId }, token)),
 
       // Vuelve al negocio de antes; si ya no está ahí, a ninguno, y la
       // Guardia lleva al selector de negocios.
@@ -386,9 +311,8 @@ export function AuthProvider({ children }) {
       // no se entera. Si la base dice que no, se relee la cuenta: si ya no
       // está en vista, salir ya pasó y se sigue como si hubiera salido.
       async salirDeVistaMaestra() {
-        if (!hayCuentas) return { ok: false, error: { codigo: "sin_sesion", mensaje: "No hay una sesión abierta." } };
-        const r = await quitar("/vista-maestra", sesion?.access_token);
-        const fila = sesion?.user ? await traerUsuario(sesion.user, sesion.access_token) : null;
+        const r = await quitar("/vista-maestra", token);
+        const fila = sesion?.user ? await traerUsuario(sesion.user, token) : null;
         if (r.ok) {
           if (fila) setUsuario(fila);
           return { ok: true, negocioId: r.datos.negocio_id ?? null };
@@ -404,68 +328,43 @@ export function AuthProvider({ children }) {
 
       // El predeterminado y el Inicio rápido: valen para la cuenta, en todos
       // los dispositivos, por eso van a la base y no al navegador.
-      async guardarPreferenciasDeEntrada({ predeterminado, inicioRapido }) {
-        if (!hayCuentas) return { ok: false, error: { codigo: "sin_sesion", mensaje: "No hay una sesión abierta." } };
-        const r = await reemplazar("/cuenta/preferencias", {
+      guardarPreferenciasDeEntrada: async ({ predeterminado, inicioRapido }) =>
+        yReleer(await reemplazar("/cuenta/preferencias", {
           predeterminado: predeterminado ?? null,
           inicio_rapido: Boolean(inicioRapido),
-        }, sesion?.access_token);
-        if (!r.ok) return { ok: false, error: r.error };
-        if (sesion?.user) setUsuario(await traerUsuario(sesion.user, sesion.access_token));
-        return { ok: true };
-      },
+        }, token)),
 
       // Guarda el perfil de quien entró (SCRUM-118): nombre, teléfono y foto,
       // y el nombre también en su ficha del equipo. Lo hace una función de la
       // base (034) en una sola operación, porque la ficha sólo la puede tocar
       // el dueño y el historial firma con ella. Después vuelve a leer la fila,
       // así todo lo que muestra el usuario queda al día.
-      async guardarPerfil({ nombre, telefono, foto }) {
-        if (!hayCuentas) return { ok: false, error: { codigo: "sin_sesion", mensaje: "No hay una sesión abierta." } };
-        const r = await reemplazar("/cuenta/perfil", { nombre, telefono, foto: foto ?? null }, sesion?.access_token);
-        if (!r.ok) return { ok: false, error: r.error };
-        if (sesion?.user) setUsuario(await traerUsuario(sesion.user, sesion.access_token));
-        return { ok: true };
-      },
+      guardarPerfil: async ({ nombre, telefono, foto }) =>
+        yReleer(await reemplazar("/cuenta/perfil", { nombre, telefono, foto: foto ?? null }, token)),
 
       // Vuelve a leer la fila de `usuario`. Se usa después de aceptar una
       // invitación o de crear un negocio, donde cambian el negocio y el rol
       // de una sola vez.
       async refrescarUsuario() {
         if (!sesion?.user) return { ok: false };
-        const u = await traerUsuario(sesion.user, sesion.access_token);
+        const u = await traerUsuario(sesion.user, token);
         setUsuario(u);
         return { ok: true, usuario: u };
       },
 
       // Mira una invitación con sólo el código, sin pertenecer al negocio.
       async verInvitacion(codigo) {
-        if (!hayCuentas) {
-          return {
-            ok: false,
-            error: {
-              codigo: "sin_api_invitacion",
-              mensaje: "Para usar una invitación hace falta que el sistema esté conectado a la API.",
-            },
-          };
-        }
         const r = await traer(`/publico/invitaciones/${encodeURIComponent(codigo)}`);
-        if (!r.ok) return { ok: false, error: r.error };
+        if (!r.ok) return r;
         const fila = r.datos.invitacion;
         if (!fila) return {
           ok: false,
           error: { codigo: "link_no_existe", mensaje: "Este link no existe. Fijate que esté completo." },
         };
-        return {
-          ok: true,
-          negocio: fila.negocio_nombre,
-          sirve: fila.sirve,
-          motivo: fila.motivo,
-        };
+        return { ok: true, negocio: fila.negocio_nombre, sirve: fila.sirve, motivo: fila.motivo };
       },
-    }),
-    [sesion]
-  );
+    };
+  }, [sesion]);
 
   const necesitaConfirmarMail = Boolean(
     sesion?.user && !sesion.user.email_confirmed_at && !sesion.user.confirmed_at
@@ -477,8 +376,7 @@ export function AuthProvider({ children }) {
     recuperando,
     cargando,
     necesitaConfirmarMail,
-    haySupabase: hayCuentas,
-    hayGoogle,
+    hayApi,
     ...acciones,
   };
 

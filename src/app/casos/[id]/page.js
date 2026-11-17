@@ -17,7 +17,6 @@ import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import { conElementos } from "@/lib/conElementos";
 import {
-  AL_PASAR_A,
   ESTADOS,
   avanceDePasos,
   estaAbierto,
@@ -760,7 +759,7 @@ export default function VerCaso() {
                       icono="llave"
                       motivo={cambiandoEstado || cerrando ? t("casos.comun.guardando") : null}
                       onClick={() =>
-                        cambiarEstadoDelCaso("en_proceso", AL_PASAR_A.en_proceso)
+                        cambiarEstadoDelCaso("en_proceso")
                       }
                     >
                       {t("casos.detalle.volverloA", { estado: nombreEstado("en_proceso") })}
@@ -783,7 +782,7 @@ export default function VerCaso() {
                       icono="nota"
                       motivo={cambiandoEstado || cerrando ? t("casos.comun.guardando") : null}
                       onClick={() =>
-                        cambiarEstadoDelCaso("revision_final", AL_PASAR_A.revision_final)
+                        cambiarEstadoDelCaso("revision_final")
                       }
                     >
                       {t("casos.detalle.pasarloA", { estado: nombreEstado("revision_final") })}

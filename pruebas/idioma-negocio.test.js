@@ -35,7 +35,6 @@ import { LISTA_MODULOS, LISTA_SUBMODULOS, MODULOS, SUBMODULOS, nombreDeModulo, t
 import {
   GRUPOS,
   PERMISOS,
-  QUIEN_PUEDE,
   nombreDelGrupo,
   nombreDelRol,
   queCambiaConElRol,
@@ -205,17 +204,17 @@ test("recordatorios: la frase de la API al anotar un turno es de fábrica sólo 
 // Módulos, permisos, roles
 // ------------------------------------------------------------
 
-test("módulos: el diccionario en castellano es el texto de las constantes y el inglés tiene los mismos", () => {
+test("módulos: el diccionario tiene los textos de cada módulo en castellano y en inglés", () => {
   for (const m of [...LISTA_MODULOS, ...LISTA_SUBMODULOS]) {
     for (const campo of ["nombre", "descripcion", "queHace"]) {
-      assert.equal(es.modulos[m.clave]?.[campo], m[campo], `es.modulos.${m.clave}.${campo}`);
+      assert.equal(typeof es.modulos[m.clave]?.[campo], "string", `es.modulos.${m.clave}.${campo}`);
       assert.equal(typeof en.modulos[m.clave]?.[campo], "string", `en.modulos.${m.clave}.${campo}`);
     }
   }
   assert.deepEqual(Object.keys(es.modulos).sort(), [...LISTA_MODULOS, ...LISTA_SUBMODULOS].map((m) => m.clave).sort());
-  // Sin t, o con el de castellano, es la constante.
-  assert.deepEqual(traducirModulo(MODULOS.agenda), MODULOS.agenda);
-  assert.deepEqual(traducirModulo(SUBMODULOS.en_camino, tEs), SUBMODULOS.en_camino);
+  // Sin t, o con el de castellano, sale el castellano del diccionario.
+  assert.deepEqual(traducirModulo(MODULOS.agenda), { ...MODULOS.agenda, ...es.modulos.agenda });
+  assert.equal(traducirModulo(SUBMODULOS.en_camino, tEs).nombre, "En camino");
   assert.equal(traducirModulo(SUBMODULOS.en_camino, tEn).nombre, "On the way");
   assert.equal(nombreDeModulo("presupuesto", tEn), "Pending approval");
   assert.equal(nombreDeModulo("presupuesto"), "Pendientes de aprobación");
@@ -235,8 +234,8 @@ test("permisos: textos del catálogo, grupos y 'su rol no incluye' en los dos id
     assert.equal(typeof en.permisos.grupos[g], "string", `en grupo ${g}`);
   }
   assert.equal(nombreDelGrupo("Equipo", tEn), "Team");
-  // QUIEN_PUEDE sigue igual (lo usan pantallas que todavía no pasan t).
-  assert.equal(QUIEN_PUEDE.cobrar, "Su rol no incluye el permiso «Cobrar».");
+  // Sin t, en castellano.
+  assert.equal(quienPuede("cobrar"), "Su rol no incluye el permiso «Cobrar».");
   assert.equal(quienPuede("cobrar", tEn), "Your role doesn't include the «Collect payment» permission.");
   assert.equal(quienPuede("manejar_roles"), "Su rol no incluye el permiso «Manejar roles».");
   assert.equal(traducirPermiso(PERMISOS[0], tEn).nombre, "See all cases");

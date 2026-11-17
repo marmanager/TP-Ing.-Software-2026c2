@@ -18,10 +18,11 @@ import {
   cuentaDelCaso,
   descuentoDelCaso,
   estadoDeCobro,
-  montoDeCobroValido,
   montoSugerido,
+  palabraDelCobro,
   sePuedeAnular,
 } from "../src/lib/cobros.js";
+import { montoValido } from "../src/lib/validaciones.js";
 
 const cobro = (extra = {}) => ({
   caso_id: "c1",
@@ -134,12 +135,12 @@ test("el formulario ofrece lo que falta, y nada cuando no falta nada", () => {
 // ------------------------------------------------------------
 
 test("un cobro es un número mayor que cero, sin puntos", () => {
-  assert.equal(montoDeCobroValido("20000"), true);
-  assert.equal(montoDeCobroValido("0"), false, "un cobro de cero no es un cobro");
-  assert.equal(montoDeCobroValido(""), false);
-  assert.equal(montoDeCobroValido("-500"), false);
-  assert.equal(montoDeCobroValido("20.000"), false);
-  assert.equal(montoDeCobroValido("veinte mil"), false);
+  assert.equal(montoValido("20000"), true);
+  assert.equal(montoValido("0"), false, "un cobro de cero no es un cobro");
+  assert.equal(montoValido(""), false);
+  assert.equal(montoValido("-500"), false);
+  assert.equal(montoValido("20.000"), false);
+  assert.equal(montoValido("veinte mil"), false);
 });
 
 test("se anula lo pendiente y lo cobrado en el local", () => {
@@ -166,7 +167,7 @@ test("lo que ya no cuenta no se anula de nuevo", () => {
 
 test("cada estado tiene palabra, ícono y color, como pide la cartilla", () => {
   for (const e of Object.values(ESTADOS_COBRO)) {
-    assert.ok(e.palabra && e.icono && e.texto, e.clave);
+    assert.ok(!palabraDelCobro(e.clave).startsWith("casos.") && e.icono && e.texto, e.clave);
   }
   assert.equal(estadoDeCobro("cualquiera").clave, "pendiente");
 });

@@ -84,7 +84,7 @@ test("los cinco estados tienen su significado en los dos idiomas; el nombre guar
 });
 
 test("cobros: la palabra del medio y del cobro, y el mensaje de WhatsApp que sale en el idioma de quien lo manda", () => {
-  assert.equal(MEDIOS.tarjeta.palabra, "Tarjeta en el local");
+  assert.equal(palabraDelMedio("tarjeta"), "Tarjeta en el local");
   assert.equal(palabraDelMedio("tarjeta", tEn), "Card in store");
   assert.equal(palabraDelMedio("algo-raro", tEn), "No record of how it was paid");
   assert.equal(palabraDelCobro("pagado"), "Pagado");

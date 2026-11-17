@@ -14,29 +14,28 @@ import { tCastellano } from "./idioma.js";
 // pantalla de pedir turno. Ahora los usan dos pantallas, así que viven acá.
 //
 // Los nombres salen de Intl con el locale de quien mira, no del diccionario:
-// mesLargo(8, "en-US") es "September". Las listas de abajo son las de
-// castellano, para los que todavía no pasan locale.
+// mesLargo(8, "en-US") es "September"; sin locale, en castellano.
 export const mesLargo = (mes, locale = "es-AR") =>
   new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, mes, 1)));
 
-const capitalizar = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
+export const capitalizar = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+// diaJs es el de getDay(): 0 domingo. El 7 de enero de 2024 fue domingo.
+export const nombreDelDia = (diaJs, locale = "es-AR") =>
+  capitalizar(
+    new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2024, 0, 7 + diaJs))
+    )
+  );
+
+// "Lun", "Mié", "Sáb" / "Mon", "Wed", "Sat".
+export const cortoDelDia = (diaJs, locale = "es-AR") => nombreDelDia(diaJs, locale).slice(0, 3);
 
 // "Ene", "Sep" / "Jan", "Sep": las tres primeras letras del nombre largo.
 export const mesCorto = (mes, locale = "es-AR") => capitalizar(mesLargo(mes, locale).slice(0, 3));
 
-// Lunes a domingo: "Lun" ... "Dom" / "Mon" ... "Sun". El 1 de enero de 2024 fue lunes.
-export const diasDeLaSemana = (locale = "es-AR") =>
-  Array.from({ length: 7 }, (_, i) =>
-    capitalizar(
-      new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, 1 + i)))
-    ).slice(0, 3)
-  );
-
-export const DIAS_DE_LA_SEMANA = diasDeLaSemana();
-
-export const MES_LARGO = Array.from({ length: 12 }, (_, i) => mesLargo(i));
-
-export const MES_CORTO = Array.from({ length: 12 }, (_, i) => mesCorto(i));
+// Lunes a domingo: "Lun" ... "Dom" / "Mon" ... "Sun".
+export const diasDeLaSemana = (locale = "es-AR") => [1, 2, 3, 4, 5, 6, 0].map((d) => cortoDelDia(d, locale));
 
 // La clave con la que se agrupa un día.
 //

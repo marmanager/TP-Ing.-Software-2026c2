@@ -17,7 +17,7 @@ import BotonGoogle, { SeparadorO } from "@/componentes/BotonGoogle";
 
 export default function IniciarSesion() {
   const router = useRouter();
-  const { iniciarSesion, haySupabase, hayGoogle } = useAuth();
+  const { iniciarSesion, hayApi } = useAuth();
   const { t } = useIdioma();
   useTitulo(t("acceso.ingreso.titulo"));
 
@@ -61,7 +61,7 @@ export default function IniciarSesion() {
       </TituloPantalla>
 
       <Tarjeta>
-        {hayGoogle && (
+        {hayApi && (
           <>
             <BotonGoogle>{t("acceso.ingreso.conGoogle")}</BotonGoogle>
             <SeparadorO />
@@ -118,7 +118,7 @@ export default function IniciarSesion() {
         </Boton>
         </form>
 
-        {!haySupabase && (
+        {!hayApi && (
           <p className="mt-6 text-etiqueta text-tinta-media">
             {t("acceso.ingreso.sinApi")}
           </p>

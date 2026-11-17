@@ -34,10 +34,10 @@ import {
   MEDIOS_DEL_LOCAL,
   MEDIOS_EN_LINEA,
   conCobro as ponerCobro,
-  montoDeCobroValido,
   sePuedeAnular,
 } from "./cobros.js";
 import { mismaExpresion, nuevaEcuacion } from "./ecuaciones.js";
+import { montoValido } from "./validaciones.js";
 import { tCastellano, textoDeError } from "./idioma.js";
 import { useIdioma } from "./useIdioma";
 
@@ -741,7 +741,7 @@ export function DatosProvider({ children }) {
       async registrarCobro({ casoId, monto, medio, nota = null }) {
         const caso = datos.casos.find((c) => c.id === casoId);
         if (!caso) return { ok: false, error: errorLocal("caso_ya_no_esta") };
-        if (!montoDeCobroValido(String(monto ?? ""))) {
+        if (!montoValido(String(monto ?? ""))) {
           return { ok: false, error: errorLocal("monto_mal_escrito") };
         }
         if (!MEDIOS_DEL_LOCAL.includes(medio)) {
@@ -812,7 +812,7 @@ export function DatosProvider({ children }) {
       async pedirCobroEnLinea({ casoId, monto, medio }) {
         const caso = datos.casos.find((c) => c.id === casoId);
         if (!caso) return { ok: false, error: errorLocal("caso_ya_no_esta") };
-        if (!montoDeCobroValido(String(monto ?? ""))) {
+        if (!montoValido(String(monto ?? ""))) {
           return { ok: false, error: errorLocal("monto_mal_escrito") };
         }
         if (!MEDIOS_EN_LINEA.includes(medio)) return { ok: false, error: errorLocal("medio_en_linea_invalido") };
