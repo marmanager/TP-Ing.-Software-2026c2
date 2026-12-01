@@ -39,7 +39,7 @@ import { motivoDePagos } from "@/lib/pagos";
 import { conElementos } from "@/lib/conElementos";
 import { linkDeWhatsApp, linkDeWhatsAppA } from "@/lib/seguimiento";
 import Icono from "@/componentes/Icono";
-import { Boton, Campo, Tarjeta, TituloSeccion } from "@/componentes/ui";
+import { Boton, Campo, Confirmar, ConIcono, Opcion, Tarjeta, TituloSeccion } from "@/componentes/ui";
 
 // La cuenta en una frase, según cómo esté. Es lo primero que se lee: el
 // número suelto no dice si está bien o si falta algo.
@@ -123,20 +123,9 @@ export function ElegirMedio({ valor, alElegir }) {
           const puesto = clave === valor;
           return (
             <li key={clave}>
-              <button
-                type="button"
-                aria-pressed={puesto}
-                onClick={() => alElegir(clave)}
-                className={[
-                  "flex min-h-12 cursor-pointer items-center gap-2 rounded-campo border-2 px-4 font-bold text-cuerpo",
-                  puesto
-                    ? "border-azul bg-azul-claro text-azul"
-                    : "border-borde-fuerte bg-tarjeta text-tinta hover:bg-superficie",
-                ].join(" ")}
-              >
-                {puesto && <Icono nombre="listo" className="size-5" />}
+              <Opcion marcada={puesto} tilde onClick={() => alElegir(clave)}>
                 {palabraDelMedio(clave, t)}
-              </button>
+              </Opcion>
             </li>
           );
         })}
@@ -335,19 +324,13 @@ export default function SeccionCobros({
           <>
             <ResumenCuenta cuenta={cuenta} />
             {frase && (
-              <p className={`mt-4 flex items-start gap-2 font-bold ${frase.color}`}>
-                <Icono nombre={frase.icono} className="mt-0.5 size-6 shrink-0" />
-                <span>{frase.texto}</span>
-              </p>
+              <ConIcono icono={frase.icono} grande className={`mt-4 gap-2 font-bold ${frase.color}`}>{frase.texto}</ConIcono>
             )}
           </>
         )}
 
         {error && (
-          <p role="alert" className="mt-4 flex items-start gap-2 font-bold text-rojo">
-            <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-            <span>{error}</span>
-          </p>
+          <ConIcono icono="alerta" grande role="alert" className="mt-4 gap-2 font-bold text-rojo">{error}</ConIcono>
         )}
 
         {cobros.length > 0 && (
@@ -434,28 +417,26 @@ export default function SeccionCobros({
         {/* Lo que no se le cobra. Va con confirmación, y se puede volver
             atrás: descontar de más por error no puede quedar para siempre. */}
         {puedeDescontar && descontando && (
-          <div className="mt-5 rounded-tarjeta bg-superficie p-4">
-            <p className="font-bold text-cuerpo">{t("casos.cobros.noLeCobrasPregunta", { monto: pesos(cuenta.falta, locale) })}</p>
-            <p className="mt-1 max-w-[65ch] text-tinta-media">
-              {t("casos.cobros.noLeCobrasTexto")}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Boton
-                variante="neutro"
-                icono="listo"
-                onClick={() => {
-                  datos.cambiarDescuento(caso.id, cuenta.descuento + cuenta.falta);
-                  datos.avisarExito(t("casos.cobros.noSeCobran", { monto: pesos(cuenta.falta, locale) }));
-                  setDescontando(false);
-                }}
-              >
-                {t("casos.cobros.siNoSeLoCobro")}
-              </Boton>
-              <Boton variante="plano" onClick={() => setDescontando(false)}>
-                {t("casos.comun.mejorNo")}
-              </Boton>
-            </div>
-          </div>
+          <Confirmar
+            className="mt-5"
+            pregunta={t("casos.cobros.noLeCobrasPregunta", { monto: pesos(cuenta.falta, locale) })}
+            texto={t("casos.cobros.noLeCobrasTexto")}
+          >
+            <Boton
+              variante="neutro"
+              icono="listo"
+              onClick={() => {
+                datos.cambiarDescuento(caso.id, cuenta.descuento + cuenta.falta);
+                datos.avisarExito(t("casos.cobros.noSeCobran", { monto: pesos(cuenta.falta, locale) }));
+                setDescontando(false);
+              }}
+            >
+              {t("casos.cobros.siNoSeLoCobro")}
+            </Boton>
+            <Boton variante="plano" onClick={() => setDescontando(false)}>
+              {t("casos.comun.mejorNo")}
+            </Boton>
+          </Confirmar>
         )}
 
         {puedeCargar && pidiendo && (
@@ -489,20 +470,9 @@ export default function SeccionCobros({
                   const puesto = o.valor === medioPedido;
                   return (
                     <li key={o.valor}>
-                      <button
-                        type="button"
-                        aria-pressed={puesto}
-                        onClick={() => setMedioPedido(o.valor)}
-                        className={[
-                          "flex min-h-12 cursor-pointer items-center gap-2 rounded-campo border-2 px-4 font-bold text-cuerpo",
-                          puesto
-                            ? "border-azul bg-azul-claro text-azul"
-                            : "border-borde-fuerte bg-tarjeta text-tinta hover:bg-superficie",
-                        ].join(" ")}
-                      >
-                        {puesto && <Icono nombre="listo" className="size-5" />}
+                      <Opcion marcada={puesto} tilde onClick={() => setMedioPedido(o.valor)}>
                         {o.palabra}
-                      </button>
+                      </Opcion>
                     </li>
                   );
                 })}

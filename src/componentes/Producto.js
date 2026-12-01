@@ -29,7 +29,7 @@ import {
   presentacion,
 } from "@/lib/inventario";
 import Icono from "./Icono";
-import { Boton, Campo } from "./ui";
+import { Boton, Campo, ConIcono, Opcion } from "./ui";
 
 export const PILDORA =
   "flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 px-4 text-etiqueta";
@@ -220,15 +220,9 @@ export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayu
             ["unidad", t("inventario.comoViene.unidad")],
             ["caja", t("inventario.comoViene.caja")],
           ].map(([clave, palabra]) => (
-            <button
-              key={clave}
-              type="button"
-              aria-pressed={form.unidad === clave}
-              onClick={() => cambiar({ unidad: clave })}
-              className={`${PILDORA} ${form.unidad === clave ? PILDORA_SI : PILDORA_NO}`}
-            >
+            <Opcion key={clave} forma="pastilla" marcada={form.unidad === clave} onClick={() => cambiar({ unidad: clave })}>
               {palabra}
-            </button>
+            </Opcion>
           ))}
         </div>
       </div>
@@ -355,16 +349,13 @@ export function EdicionDeProducto({ insumo, alCerrar }) {
       />
 
       {igual && (
-        <p className="mb-6 flex items-start gap-2 rounded-campo bg-azul-claro p-3 font-bold text-azul">
-          <Icono nombre="cajas" className="mt-0.5 size-5 shrink-0" />
-          <span>
+        <ConIcono icono="cajas" className="mb-6 gap-2 rounded-campo bg-azul-claro p-3 font-bold text-azul">
             {t("inventario.producto.yaHayOtro", {
               n: igual.cantidad,
               presentacion: presentacion(igual, igual.cantidad, t),
               total: igual.cantidad + limpiarProducto(form).cantidad,
             })}
-          </span>
-        </p>
+          </ConIcono>
       )}
 
       {borrando ? (

@@ -61,18 +61,18 @@ export default function DesplegableVistaMaestra({ id }) {
     else { setVista(antes); setError(r.error.mensaje); }
   });
 
+  // Lo que queda después de tocar un grupo: la vista nueva y cerrar el editor.
+  const terminarGrupo = (r) => {
+    if (!r.ok) return setError(r.error.mensaje);
+    setVista(r.vista); setGrupoEditado(null); setError(null); avisar();
+  };
+
   const guardarGrupo = () => una(async () => {
     const { id: gid, nombre, negocios } = grupoEditado;
-    const r = gid ? await cambiarGrupo(gid, { nombre, negocios }, token) : await crearGrupo({ nombre, negocios }, token);
-    if (r.ok) { setVista(r.vista); setGrupoEditado(null); setError(null); avisar(); }
-    else setError(r.error.mensaje);
+    terminarGrupo(gid ? await cambiarGrupo(gid, { nombre, negocios }, token) : await crearGrupo({ nombre, negocios }, token));
   });
 
-  const quitarGrupo = (gid) => una(async () => {
-    const r = await borrarGrupo(gid, token);
-    if (r.ok) { setVista(r.vista); setGrupoEditado(null); setError(null); avisar(); }
-    else setError(r.error.mensaje);
-  });
+  const quitarGrupo = (gid) => una(async () => terminarGrupo(await borrarGrupo(gid, token)));
 
   if (!vista) {
     return (
@@ -180,18 +180,17 @@ export default function DesplegableVistaMaestra({ id }) {
                   {n.nombre}
                 </Interruptor>
               </div>
-              <button type="button" aria-disabled={guardando || i === 0 || undefined} onClick={() => i > 0 && guardar(mover(negocios, n.id, -1))}
-                aria-label={t(i === 0 ? "vistaMaestra.desplegable.subirPrimero" : "vistaMaestra.desplegable.subir", { negocio: n.nombre })}
-                title={i === 0 ? t("vistaMaestra.desplegable.subirPrimero", { negocio: n.nombre }) : undefined}
-                className={`flex size-12 items-center justify-center rounded-campo${guardando || i === 0 ? " opacity-40" : ""}`}>
-                <Icono nombre="flecha-arriba" />
-              </button>
-              <button type="button" aria-disabled={guardando || i === negocios.length - 1 || undefined} onClick={() => i < negocios.length - 1 && guardar(mover(negocios, n.id, 1))}
-                aria-label={t(i === negocios.length - 1 ? "vistaMaestra.desplegable.bajarUltimo" : "vistaMaestra.desplegable.bajar", { negocio: n.nombre })}
-                title={i === negocios.length - 1 ? t("vistaMaestra.desplegable.bajarUltimo", { negocio: n.nombre }) : undefined}
-                className={`flex size-12 items-center justify-center rounded-campo${guardando || i === negocios.length - 1 ? " opacity-40" : ""}`}>
-                <Icono nombre="flecha-abajo" />
-              </button>
+              {[
+                [-1, i === 0, "flecha-arriba", "vistaMaestra.desplegable.subirPrimero", "vistaMaestra.desplegable.subir"],
+                [1, i === negocios.length - 1, "flecha-abajo", "vistaMaestra.desplegable.bajarUltimo", "vistaMaestra.desplegable.bajar"],
+              ].map(([paso, tope, flecha, deTope, normal]) => (
+                <button key={paso} type="button" aria-disabled={guardando || tope || undefined} onClick={() => !tope && guardar(mover(negocios, n.id, paso))}
+                  aria-label={t(tope ? deTope : normal, { negocio: n.nombre })}
+                  title={tope ? t(deTope, { negocio: n.nombre }) : undefined}
+                  className={`flex size-12 items-center justify-center rounded-campo${guardando || tope ? " opacity-40" : ""}`}>
+                  <Icono nombre={flecha} />
+                </button>
+              ))}
             </li>
           ))}
         </ol>

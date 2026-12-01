@@ -29,7 +29,7 @@ import { textoDeError } from "@/lib/idioma";
 import { puede } from "@/lib/permisos";
 import { conversacion, ventanaParaEscribir } from "@/lib/recordatorios";
 import Icono from "@/componentes/Icono";
-import { Boton, Campo, TituloSeccion } from "@/componentes/ui";
+import { Boton, Campo, TituloSeccion, ConIcono } from "@/componentes/ui";
 
 const A_LA_VISTA = 6;
 const DE_A = 10;
@@ -210,10 +210,7 @@ export default function ConversacionDelCliente({ clienteId, nombre, telefono, ru
         {/* A un cliente de mail no se le escribe por WhatsApp desde acá
             (083): lo que contestó antes queda a la vista. */}
         {porMail ? (
-          <p data-conversacion-por-mail className="mt-4 flex max-w-[65ch] items-start gap-2 text-tinta-media">
-            <Icono nombre="sobre" className="mt-0.5 size-5 shrink-0" />
-            <span>{t("recordatorios.conversacion.porMail")}</span>
-          </p>
+          <ConIcono icono="sobre" data-conversacion-por-mail className="mt-4 max-w-[65ch] gap-2 text-tinta-media">{t("recordatorios.conversacion.porMail")}</ConIcono>
         ) : (
         <Escribir
           clienteId={clienteId}
@@ -285,10 +282,7 @@ function Escribir({ clienteId, nombre, telefono, ventanaHasta, escribio, esperan
   if (!ventana.abierta && esperandoRetomar) {
     return (
       <div data-escribir="esperando" className="mt-4 border-t border-borde pt-4">
-        <p className="flex items-start gap-2 text-tinta-media">
-          <Icono nombre="reloj" className="mt-0.5 size-5 shrink-0" />
-          <span>{t("recordatorios.conversacion.esperandoRetomar", { nombre: primerNombre })}</span>
-        </p>
+        <ConIcono icono="reloj" className="gap-2 text-tinta-media">{t("recordatorios.conversacion.esperandoRetomar", { nombre: primerNombre })}</ConIcono>
       </div>
     );
   }

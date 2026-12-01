@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useIdioma } from "@/lib/useIdioma";
 import { formatoNumero } from "@/lib/formatoNumero";
 import { CartesianGrid, Line, LineChart, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
 import { useDatos } from "@/lib/datos";
 import { serieCobros } from "@/lib/dashboard-cobros";
 import { palabraDelMedio } from "@/lib/cobros";
-import { horaDeConsulta, mensajeDeRespuesta, nombreDeAgrupacion } from "@/lib/dashboard";
-import { Boton, Cargando, ErrorGeneral, Tarjeta } from "@/componentes/ui";
+import { horaDeConsulta, nombreDeAgrupacion } from "@/lib/dashboard";
+import { Tarjeta } from "@/componentes/ui";
+import { MarcoDashboard, useConsultaDashboard } from "./MarcoDashboard";
 
 const pesos = (locale) => formatoNumero(locale, { style: "currency", currency: "ARS", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const compacto = (locale) => formatoNumero(locale, { notation: "compact", maximumFractionDigits: 1 });
-const numero = (locale) => formatoNumero(locale);
 const porcentaje = (locale) => formatoNumero(locale, { style: "percent", maximumFractionDigits: 1 });
 const colores = {
   efectivo: "var(--color-completo)", transferencia: "var(--color-azul)", tarjeta: "var(--color-revision)",
@@ -32,46 +32,25 @@ function DetalleGrafico({ active, payload }) {
 export default function CobrosDashboard({ periodo }) {
   const { locale, t } = useIdioma();
   const { negocio, consultarCobrosDashboard } = useDatos();
-  const consultar = useRef(consultarCobrosDashboard);
-  consultar.current = consultarCobrosDashboard;
-  const [intento, setIntento] = useState(0);
-  const [respuesta, setRespuesta] = useState(null);
   const [agrupacion, setAgrupacion] = useState("día");
-  const clave = `${negocio.id}:${periodo.desde}:${periodo.hasta}:${intento}`;
+  const consulta = useConsultaDashboard(
+    () => consultarCobrosDashboard({ desde: periodo.desde, hasta: periodo.hasta }),
+    `${negocio.id}:${periodo.desde}:${periodo.hasta}`,
+    "dashboard.cobros.noPudimos",
+  );
+  const { respuesta, cargando } = consulta;
 
-  useEffect(() => {
-    let vigente = true;
-    (async () => {
-      try {
-        const r = await consultar.current({ desde: periodo.desde, hasta: periodo.hasta });
-        if (vigente) setRespuesta({ clave, ...r });
-      } catch {
-        if (vigente) setRespuesta({ clave, ok: false, fallback: "dashboard.cobros.noPudimos" });
-      }
-    })();
-    return () => { vigente = false; };
-  }, [clave, periodo.desde, periodo.hasta]);
-
-  const cargando = respuesta?.clave !== clave;
   const estadisticas = !cargando && respuesta.ok ? respuesta.estadisticas : null;
   const puntos = estadisticas ? serieCobros(periodo, estadisticas.por_dia, agrupacion, locale, t) : [];
   const medios = estadisticas?.por_medio.map((fila) => ({
     ...fila, detalle: palabraDelMedio(fila.medio, t), fill: colores[fila.medio] ?? colores.sin_dato,
   })) ?? [];
 
-  return <div aria-busy={cargando}>
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <h2 id="dashboard-categoria-titulo" className="text-seccion">{t("dashboard.categorias.cobros.nombre")}</h2>
-      <Boton disabled={cargando} onClick={() => setIntento((i) => i + 1)}>{t("dashboard.actualizar")}</Boton>
-    </div>
-    {cargando ? <Cargando filas={4} /> : !respuesta.ok ? <Tarjeta>
-      <ErrorGeneral>{mensajeDeRespuesta(respuesta, t)}</ErrorGeneral>
-      <Boton onClick={() => setIntento((i) => i + 1)}>{t("dashboard.reintentar")}</Boton>
-    </Tarjeta> : <>
+  return <MarcoDashboard titulo={t("dashboard.categorias.cobros.nombre")} consulta={consulta}>
       <Tarjeta className="mb-6 min-w-0">
         <h3 className="text-subtitulo font-bold">{t("dashboard.cobros.total")}</h3>
         <p className="mt-2 break-words text-3xl font-bold text-completo tabular-nums" data-testid="cobros-total">{pesos(locale).format(estadisticas.total_cobrado)}</p>
-        <p className="mt-2 text-etiqueta text-tinta-media">{t("dashboard.cobros.recibidos", { n: estadisticas.cantidad_cobros, cantidad: numero(locale).format(estadisticas.cantidad_cobros) })}</p>
+        <p className="mt-2 text-etiqueta text-tinta-media">{t("dashboard.cobros.recibidos", { n: estadisticas.cantidad_cobros, cantidad: formatoNumero(locale).format(estadisticas.cantidad_cobros) })}</p>
         <p className="mt-2 text-etiqueta text-tinta-media">{t("dashboard.cobros.segunFecha")}</p>
       </Tarjeta>
       <div className="grid min-w-0 items-stretch gap-6 xl:grid-cols-2">
@@ -112,13 +91,12 @@ export default function CobrosDashboard({ periodo }) {
           <ul className="mt-2 space-y-3" aria-label={t("dashboard.cobros.listaMedios")}>
             {medios.map((fila) => <li key={fila.medio} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-borde pb-3 text-etiqueta">
               <span className="flex min-w-0 items-center gap-2"><span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ backgroundColor: fila.fill }} /><span>{fila.detalle}</span></span>
-              <span className="ml-auto text-right tabular-nums"><strong>{pesos(locale).format(fila.monto)}</strong><span className="block text-tinta-media">{t("dashboard.cobros.porcentajeYCantidad", { n: fila.cantidad, porcentaje: porcentaje(locale).format(estadisticas.total_cobrado ? fila.monto / estadisticas.total_cobrado : 0), cantidad: numero(locale).format(fila.cantidad) })}</span></span>
+              <span className="ml-auto text-right tabular-nums"><strong>{pesos(locale).format(fila.monto)}</strong><span className="block text-tinta-media">{t("dashboard.cobros.porcentajeYCantidad", { n: fila.cantidad, porcentaje: porcentaje(locale).format(estadisticas.total_cobrado ? fila.monto / estadisticas.total_cobrado : 0), cantidad: formatoNumero(locale).format(fila.cantidad) })}</span></span>
             </li>)}
           </ul>
           <p className="mt-4 flex flex-wrap justify-between gap-2 text-etiqueta font-bold"><span>{t("dashboard.cobros.totalPorMedios")}</span><span className="tabular-nums">{pesos(locale).format(estadisticas.total_cobrado)}</span></p>
         </Tarjeta>
       </div>
       <p className="mt-4 text-etiqueta text-tinta-media">{t("dashboard.consultado", { hora: horaDeConsulta(estadisticas.actualizado_en, locale) })}</p>
-    </>}
-  </div>;
+  </MarcoDashboard>;
 }

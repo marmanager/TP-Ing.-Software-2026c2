@@ -61,15 +61,13 @@ export default function FilaCaso({ caso, sinVer = 0 }) {
         return router.push(`/casos/${caso.id}/pasos`);
       case "insumo":
         return datos.marcarInsumoLlegado(accion.insumoId);
+      case "asignar":
+        return setEligiendo((v) => !v);
       // Entregar dejó de cerrarse desde la lista y lleva al caso (SCRUM-74):
       // al entregar se registra cuánto se cobró, y eso no entra en una fila.
       // Si la lista siguiera cerrando de una, habría dos puertas de salida y
       // sólo una anotaría la plata — que es justo la que nadie usaría con
       // apuro. Una sola puerta, y pasa por el cobro.
-      case "entregar":
-        return router.push(`/casos/${caso.id}`);
-      case "asignar":
-        return setEligiendo((v) => !v);
       default:
         return router.push(`/casos/${caso.id}`);
     }

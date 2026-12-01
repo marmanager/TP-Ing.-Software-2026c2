@@ -18,7 +18,7 @@ import { textoDeError } from "@/lib/idioma";
 import { useIdioma } from "@/lib/useIdioma";
 import { linkDeWhatsApp } from "@/lib/seguimiento";
 import Icono from "@/componentes/Icono";
-import { Boton, Campo, Tarjeta } from "@/componentes/ui";
+import { Boton, Campo, Confirmar, ConIcono, Tarjeta } from "@/componentes/ui";
 
 // Props:
 //   id          el id del campo con el link ("link-agenda")
@@ -58,10 +58,7 @@ export default function LinkCompartido({
   return (
     <Tarjeta className="mb-8">
       {error && (
-        <p className="mb-3 flex items-start gap-2 font-bold text-rojo">
-          <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-          <span>{textoDeError(t, error)}</span>
-        </p>
+        <ConIcono icono="alerta" grande className="mb-3 gap-2 font-bold text-rojo">{textoDeError(t, error)}</ConIcono>
       )}
 
       {!codigo ? (
@@ -123,28 +120,24 @@ export default function LinkCompartido({
           </div>
 
           {cortando ? (
-            <div className="mt-4 rounded-tarjeta bg-superficie p-4">
-              <p className="font-bold text-cuerpo">{textos.pregunta}</p>
-              <p className="mt-1 max-w-[65ch] text-tinta-media">{textos.aviso}</p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Boton
-                  variante="peligro"
-                  icono="tacho"
-                  data-testid="link-dejar-confirmar"
-                  onClick={async () => {
-                    setCortando(false);
-                    const r = await dejarDeCompartir();
-                    if (!r.ok) return setError(r.error);
-                    avisarExito(textos.cortado);
-                  }}
-                >
-                  {t("casos.link.siDejar")}
-                </Boton>
-                <Boton variante="plano" onClick={() => setCortando(false)}>
-                  {t("casos.link.seguir")}
-                </Boton>
-              </div>
-            </div>
+            <Confirmar pregunta={textos.pregunta} texto={textos.aviso}>
+              <Boton
+                variante="peligro"
+                icono="tacho"
+                data-testid="link-dejar-confirmar"
+                onClick={async () => {
+                  setCortando(false);
+                  const r = await dejarDeCompartir();
+                  if (!r.ok) return setError(r.error);
+                  avisarExito(textos.cortado);
+                }}
+              >
+                {t("casos.link.siDejar")}
+              </Boton>
+              <Boton variante="plano" onClick={() => setCortando(false)}>
+                {t("casos.link.seguir")}
+              </Boton>
+            </Confirmar>
           ) : (
             <div className="mt-2">
               <Boton variante="plano" icono="tacho" onClick={() => setCortando(true)} data-testid="link-dejar">

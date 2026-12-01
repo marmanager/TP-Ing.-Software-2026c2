@@ -12,19 +12,18 @@ import { useIdioma } from "@/lib/useIdioma";
 import { telefonoLegible } from "@/lib/telefono";
 import { emailValido } from "@/lib/recordatorios";
 import Icono from "@/componentes/Icono";
-import { Boton, Campo } from "@/componentes/ui";
+import { Boton, Campo, ConIcono } from "@/componentes/ui";
+import { useMail } from "./CampoMail";
 
 export default function CanalDelCliente({ cliente, puedeCargar }) {
   const datos = useDatos();
   const { t } = useIdioma();
   const [corrigiendo, setCorrigiendo] = useState(false);
-  const [email, setEmail] = useState("");
-  const [tocado, setTocado] = useState(false);
+  const mail = useMail();
 
   const canal = cliente.canal === "email" ? "email" : "whatsapp";
   const conMail = emailValido(cliente.email);
-  const escrito = email.trim();
-  const errorEmail = tocado && escrito && !emailValido(escrito) ? t("clientes.ficha.mailNoSirve") : null;
+  const escrito = mail.valor.trim();
 
   // "Le llega a" en un renglón y la dirección en el siguiente, entera: un
   // mail largo partido en cualquier letra ("gmail.c / om") no se leía. Si no
@@ -49,17 +48,17 @@ export default function CanalDelCliente({ cliente, puedeCargar }) {
             type="email"
             inputMode="email"
             autoComplete="off"
-            value={email}
-            error={errorEmail}
-            onChange={(e) => setEmail(e.target.value)}
-            onBlur={() => setTocado(true)}
+            value={mail.valor}
+            error={mail.tocado && mail.malo ? t("clientes.ficha.mailNoSirve") : null}
+            onChange={(e) => mail.setValor(e.target.value)}
+            onBlur={() => mail.setTocado(true)}
             autoFocus
           />
           <div className="flex flex-wrap gap-3">
             <Boton
               icono="check"
               data-testid="cliente-mail-guardar"
-              motivo={escrito && !emailValido(escrito) ? t("clientes.ficha.mailNoSirve") : null}
+              motivo={mail.malo ? t("clientes.ficha.mailNoSirve") : null}
               onClick={() => {
                 datos.corregirEmail(cliente.id, escrito || null);
                 datos.avisarExito(escrito
@@ -91,8 +90,8 @@ export default function CanalDelCliente({ cliente, puedeCargar }) {
               icono="nota"
               data-testid="cliente-mail-corregir"
               onClick={() => {
-                setEmail(cliente.email ?? "");
-                setTocado(!!cliente.email);
+                mail.setValor(cliente.email ?? "");
+                mail.setTocado(!!cliente.email);
                 setCorrigiendo(true);
               }}
             >
@@ -145,10 +144,7 @@ export default function CanalDelCliente({ cliente, puedeCargar }) {
           })}
         </div>
         {canal === "email" && !conMail && (
-          <p data-canal-sin-mail className="mt-3 flex items-start gap-2 text-tinta-media">
-            <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-            <span>{t("clientes.ficha.canalSinMail")}</span>
-          </p>
+          <ConIcono icono="alerta" data-canal-sin-mail className="mt-3 gap-2 text-tinta-media">{t("clientes.ficha.canalSinMail")}</ConIcono>
         )}
       </fieldset>
     </>

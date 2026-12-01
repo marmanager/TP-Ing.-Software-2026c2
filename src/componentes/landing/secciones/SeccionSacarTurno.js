@@ -12,7 +12,7 @@ import { comoSeIdentifica, preset } from "@/lib/presets";
 import CalendarioDeTurnos, { comoHora } from "@/componentes/CalendarioDeTurnos";
 import Icono from "@/componentes/Icono";
 import Frase from "@/componentes/Frase";
-import { Boton, Campo, ErrorGeneral } from "@/componentes/ui";
+import { Boton, Campo, ConIcono, ErrorGeneral, FallaConReintento } from "@/componentes/ui";
 
 // "Sacar turno", en la landing: lo mismo que la pantalla pública de pedir
 // turno (/turnos/[codigo]), que es el modelo. Primero el día y la hora,
@@ -153,28 +153,14 @@ export default function SeccionSacarTurno({ codigo, negocio, entrado, vencida, a
   // de nuevo. Si dice que la landing ya no está, no hay nada que reintentar.
   if (!agenda.sirve) {
     return (
-      <div className="mt-2">
-        <p role="alert" className="flex items-start gap-2 font-bold text-rojo">
-          <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-          <span>
-            {agenda.error
-              ? textoDeError(t, agenda.error)
-              : agenda.problema ?? t("landing.sacar.sinServicio", { negocio: negocio.nombre })}
-          </span>
-        </p>
-        {agenda.problema && (
-          <Boton
-            icono="deshacer"
-            className="mt-4"
-            onClick={() => {
-              setAgenda(null);
-              setVuelta((v) => v + 1);
-            }}
-          >
-            {t("landing.sacar.probar")}
-          </Boton>
-        )}
-      </div>
+      <FallaConReintento
+        probar={t("landing.sacar.probar")}
+        alProbar={agenda.problema ? () => { setAgenda(null); setVuelta((v) => v + 1); } : undefined}
+      >
+        {agenda.error
+          ? textoDeError(t, agenda.error)
+          : agenda.problema ?? t("landing.sacar.sinServicio", { negocio: negocio.nombre })}
+      </FallaConReintento>
     );
   }
 
@@ -208,13 +194,10 @@ export default function SeccionSacarTurno({ codigo, negocio, entrado, vencida, a
       )}
 
       {agenda.dias.length === 0 ? (
-        <p className="mt-4 flex items-start gap-2 text-tinta-media">
-          <Icono nombre="reloj" className="mt-0.5 size-5 shrink-0" />
-          <span>
+        <ConIcono icono="reloj" className="mt-4 gap-2 text-tinta-media">
             <span className="font-bold text-tinta">{t("landing.sacar.sinLugar")}</span>{" "}
             {t("landing.sacar.sinLugarTexto", { negocio: negocio.nombre })}
-          </span>
-        </p>
+          </ConIcono>
       ) : (
         <>
           {/* Nivel 3: cuelga del título de la sección, que es un h2. */}
@@ -276,9 +259,7 @@ export default function SeccionSacarTurno({ codigo, negocio, entrado, vencida, a
               )}
 
               {!entrado && vencida && (
-                <p className="mb-6 flex items-start gap-2 rounded-campo bg-espera-fondo p-4 text-espera">
-                  <Icono nombre="reloj" className="mt-0.5 size-5 shrink-0" />
-                  <span>
+                <ConIcono icono="reloj" className="mb-6 gap-2 rounded-campo bg-espera-fondo p-4 text-espera">
                     <span className="font-bold">{t("landing.sacar.vencidaAviso")}</span>{" "}
                     <Frase
                       texto={t("landing.sacar.vencidaTexto")}
@@ -290,8 +271,7 @@ export default function SeccionSacarTurno({ codigo, negocio, entrado, vencida, a
                         ),
                       }}
                     />
-                  </span>
-                </p>
+                  </ConIcono>
               )}
 
               {!entrado && !vencida && (
