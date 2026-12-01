@@ -231,37 +231,33 @@ export function ordenarEcuaciones(ecuacion, ecuaciones = [], t = tCastellano) {
   return error ? { error } : { orden };
 }
 
-export function entradasDeEcuacionEncadenada(ecuacion, ecuaciones = [], t = tCastellano) {
+// Las variables de toda la cadena, una sola vez cada una (por id), con el
+// nombre de la ecuación de donde vienen. "sirve" decide cuáles entran.
+function variablesDeLaCadena(ecuacion, ecuaciones, t, sirve) {
   const cadena = ordenarEcuaciones(ecuacion, ecuaciones, t);
   if (cadena.error) return cadena;
   const vistas = new Set();
-  const entradas = [];
+  const lista = [];
   for (const actual of cadena.orden) {
     for (const variable of actual.variables ?? []) {
-      if (variable.tipo !== "constante" && !vistas.has(variable.id)) {
+      if (sirve(actual, variable) && !vistas.has(variable.id)) {
         vistas.add(variable.id);
-        entradas.push({ ...variable, ecuacion: actual.nombre });
+        lista.push({ ...variable, ecuacion: actual.nombre });
       }
     }
   }
-  return { entradas };
+  return { lista };
+}
+
+export function entradasDeEcuacionEncadenada(ecuacion, ecuaciones = [], t = tCastellano) {
+  const { lista, error } = variablesDeLaCadena(ecuacion, ecuaciones, t, (_actual, variable) => variable.tipo !== "constante");
+  return error ? { error } : { entradas: lista };
 }
 
 export function variablesHeredadas(ecuacion, ecuaciones = [], t = tCastellano) {
-  const cadena = ordenarEcuaciones(ecuacion, ecuaciones, t);
-  if (cadena.error) return cadena;
-  const vistas = new Set();
-  const variables = [];
-  for (const actual of cadena.orden) {
-    if (actual === ecuacion || (ecuacion?.id && actual.id === ecuacion.id)) continue;
-    for (const variable of actual.variables ?? []) {
-      if (!vistas.has(variable.id)) {
-        vistas.add(variable.id);
-        variables.push({ ...variable, ecuacion: actual.nombre });
-      }
-    }
-  }
-  return { variables };
+  const { lista, error } = variablesDeLaCadena(ecuacion, ecuaciones, t, (actual) =>
+    !(actual === ecuacion || (ecuacion?.id && actual.id === ecuacion.id)));
+  return error ? { error } : { variables: lista };
 }
 
 export function resolverEcuacionEncadenada(ecuacion, ecuaciones = [], entradas = {}, t = tCastellano) {

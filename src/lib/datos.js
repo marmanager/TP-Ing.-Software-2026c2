@@ -8,17 +8,9 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "./auth";
-import { comoSeIdentifica, preset, queFaltaPara, vocabulario } from "./presets";
-import { buscarIgual, categoriaParaGuardar, limpiarProducto, productoParaLaApi } from "./inventario";
-import {
-  FIRMA_DEL_CLIENTE,
-  alLlegarInsumo,
-  alPedirInsumo,
-  elClienteDestraba,
-  elClienteVolvioADarTrabajo,
-  pesos,
-  sePuedeMarcarHecho,
-} from "./estados";
+import { preset } from "./presets";
+import { categoriaParaGuardar, productoParaLaApi } from "./inventario";
+import { sePuedeMarcarHecho } from "./estados";
 import { conModulosPrendidos, normalizarInicio } from "./inicio";
 import { respuestaDeLaApi, seguimientoDeLaApi } from "./seguimiento.js";
 import { agendaDeLaApi } from "./horarios.js";
@@ -99,11 +91,6 @@ async function paginaDeRespuestas(ruta, { limite, cursor, pendientes }, token) {
   return { ok: true, respuestas: (r.datos ?? []).map(sinLoCrudo), siguiente: r.siguiente ?? null };
 }
 
-const nuevoId = () =>
-  typeof crypto !== "undefined" && crypto.randomUUID
-    ? crypto.randomUUID()
-    : "id" + Math.random().toString(36).slice(2);
-
 // Buscar un caso compartido, desde afuera del sistema.
 //
 // Es una función suelta y no una acción del proveedor a propósito: la
@@ -159,8 +146,8 @@ export async function responderTurnoPorLink(token, respuesta) {
 // cliente y se muestra tal cual.
 export async function responderDesdeElLink(codigo, pasoId, respuesta) {
   if (!API) {
-    const mensaje = "Por ahora no se puede contestar desde acá. Hablá con el negocio.";
-    return { ok: false, motivo: mensaje, error: { codigo: "sin_api_contestar", mensaje } };
+    const error = errorLocal("sin_api_contestar");
+    return { ok: false, motivo: error.mensaje, error };
   }
   const r = await mandar(
     `/publico/seguimiento/${encodeURIComponent(codigo)}/pasos/${encodeURIComponent(pasoId)}/respuesta`,
@@ -189,8 +176,8 @@ export async function buscarAgenda(codigo) {
 // se puede pedir es la API.
 export async function reservarTurno({ codigo, cuando, motivo, nombre, telefono }) {
   if (!API) {
-    const mensaje = "Por ahora no se puede pedir turno desde acá. Llamá al negocio.";
-    return { ok: false, motivo: mensaje, error: { codigo: "sin_api_turno", mensaje } };
+    const error = errorLocal("sin_api_turno");
+    return { ok: false, motivo: error.mensaje, error };
   }
   const r = await mandar(`/publico/agenda/${encodeURIComponent(codigo)}/turnos`, {
     empieza_en: new Date(cuando).toISOString(),
@@ -226,11 +213,7 @@ const conLlave = (llave) => ({ ...SIN_AVISO, autorizacion: `Llave ${llave}` });
 const falla = (r) => ({ ok: false, codigo: r.error.codigo, mensaje: r.error.mensaje });
 
 // Sin llave guardada no se pregunta: la respuesta de la API sería la misma.
-const SIN_LLAVE = {
-  ok: false,
-  codigo: "llave_vencida",
-  mensaje: "Pasó un rato desde que entraste. Volvé a poner tus datos.",
-};
+const SIN_LLAVE = { ok: false, ...errorLocal("llave_vencida") };
 
 // Lo que se ve sin entrar. La landing viene normalizada (lo que el negocio
 // no eligió, de fábrica) y "horarios" viene null si el negocio no publicó los
@@ -280,11 +263,7 @@ export async function entrarALanding(codigo, { identificador, codigoRecibido }) 
   // Sin dónde guardarla, entrar no serviría de nada: en la pantalla siguiente
   // habría que volver a poner los datos.
   if (!guardarLlave(codigo, r.datos))
-    return {
-      ok: false,
-      codigo: "sin_almacenamiento",
-      mensaje: "Tu navegador no nos deja recordar que entraste. Probá abrir el link en otro navegador.",
-    };
+    return { ok: false, ...errorLocal("sin_almacenamiento") };
   return { ok: true };
 }
 
@@ -403,23 +382,18 @@ export function DatosProvider({ children }) {
     }
 
     (async () => {
-      // Sin entrar: no hay nada que cargar. La Guardia manda a iniciar sesión.
-      if (!usuario) {
-        if (!vivo) return;
-        cargadoDe.current = null;
-        setOtroNegocio(null);
+      const vaciar = () => {
         setDatos(VACIO);
         setCargando(false);
-        return;
-      }
+      };
 
-      // Cuenta todavía sin negocio: la Guardia manda a crearlo.
-      if (!usuario.negocio_id) {
+      // Sin entrar o con la cuenta todavía sin negocio: no hay nada que
+      // cargar. La Guardia manda a iniciar sesión o a crearlo.
+      if (!usuario?.negocio_id) {
         if (!vivo) return;
         cargadoDe.current = null;
         setOtroNegocio(null);
-        setDatos(VACIO);
-        setCargando(false);
+        vaciar();
         return;
       }
 
@@ -466,13 +440,11 @@ export function DatosProvider({ children }) {
         }
 
         setAviso({ codigo: "negocio_sin_base", mensaje: tCastellano("errores.negocio_sin_base") });
-        setDatos(VACIO);
-        setCargando(false);
+        vaciar();
       } catch {
         if (!vivo) return;
         setAviso({ codigo: "servidor_sin_leer", mensaje: tCastellano("errores.servidor_sin_leer") });
-        setDatos(VACIO);
-        setCargando(false);
+        vaciar();
       }
     })();
 
@@ -507,7 +479,7 @@ export function DatosProvider({ children }) {
 
   const acciones = useMemo(() => {
     // La sesión de quien está usando el sistema: la API actúa como esa persona.
-    const tokenDeSesion = async () => sesion?.access_token ?? null;
+    const tokenDeSesion = () => sesion?.access_token ?? null;
 
     // Para los cambios que ya se ven en pantalla antes de que conteste la API
     // (sumar uno, escribir la cantidad, borrar): se mandan por atrás, y si la
@@ -519,10 +491,39 @@ export function DatosProvider({ children }) {
     // actualizado_en nuevo, para que el próximo cambio no choque contra uno
     // propio.
     const enLaApi = async (pedir, alSalir) => {
-      const r = await pedir(await tokenDeSesion());
+      const r = await pedir(tokenDeSesion());
       if (r.ok) return alSalir?.(r.datos);
       setAviso(r.error);
       setRefresco((n) => n + 1);
+    };
+
+    // El código de un link compartido (agenda_codigo, landing_codigo).
+    const compartir = async (que) => {
+      const campo = `${que}_codigo`;
+      if (datos.negocio?.[campo]) return { ok: true, codigo: datos.negocio[campo] };
+      const r = await mandar(`/negocio/${que}/compartir`, {}, tokenDeSesion());
+      if (!r.ok) return { ok: false, error: r.error };
+      sinVersionDelNegocio({ [campo]: r.datos.codigo });
+      return { ok: true, codigo: r.datos.codigo };
+    };
+
+    const dejarDeCompartir = async (que) => {
+      const r = await mandar(`/negocio/${que}/dejar-de-compartir`, {}, tokenDeSesion());
+      if (!r.ok) return { ok: false, error: r.error };
+      sinVersionDelNegocio({ [`${que}_codigo`]: null });
+      return { ok: true };
+    };
+
+    // Los agregados del dashboard: la API los arma para un negocio y si
+    // la sesión cambió de negocio mientras tanto, no sirven.
+    const consultarDashboard = async (ruta, periodo, campo = "estadisticas", validar) => {
+      const r = await traer(periodo ? `/dashboard/${ruta}?${new URLSearchParams(periodo)}` : `/dashboard/${ruta}`, tokenDeSesion());
+      if (!r.ok) return { ok: false, error: r.error };
+      if (r.datos.negocio_id !== datos.negocio?.id)
+        return { ok: false, error: errorLocal("cambio_de_negocio") };
+      const problema = validar?.(r.datos);
+      if (problema) return { ok: false, error: errorLocal(problema) };
+      return { ok: true, [campo]: r.datos };
     };
 
     // La versión que se ve en pantalla (actualizado_en). Con ella la API sabe
@@ -533,6 +534,12 @@ export function DatosProvider({ children }) {
     // La base cambió el negocio (un código, los horarios) y la API no lo
     // devuelve entero: no se sabe su actualizado_en nuevo, así que el próximo
     // cambio va sin versión en vez de chocar contra uno propio.
+    // Un cambio de la ficha del negocio: se ve al instante y va por atrás con
+    // la versión que se ve.
+    const cambiarNegocio = (cambios) => {
+      setDatos((d) => ({ ...d, negocio: { ...d.negocio, ...cambios } }));
+      enLaApi((token) => parchar("/negocio", { ...cambios, actualizado_en: datos.negocio?.actualizado_en }, token), ({ negocio }) => ponerNegocio(negocio));
+    };
     const sinVersionDelNegocio = (cambios) =>
       setDatos((d) => ({ ...d, negocio: { ...d.negocio, ...cambios, actualizado_en: undefined } }));
 
@@ -549,52 +556,40 @@ export function DatosProvider({ children }) {
       eventos: [...(evento ? [evento] : []), ...eventos, ...d.eventos],
     }));
 
-    const llamarCasos = async (ruta, cuerpo, { metodo = "POST", idempotencia } = {}) => {
-      const token = await tokenDeSesion();
-      const opciones = { token, ...(idempotencia ? { idempotencia } : {}) };
-      return metodo === "PATCH" ? parchar(ruta, cuerpo, token)
-        : metodo === "DELETE" ? quitar(ruta, token)
-          : mandar(ruta, cuerpo, token, opciones);
+    const llamarCasos = (ruta, cuerpo, { idempotencia } = {}) => {
+      const token = tokenDeSesion();
+      return mandar(ruta, cuerpo, token, { token, ...(idempotencia ? { idempotencia } : {}) });
+    };
+    // Cambiar un caso: la API pide la versión que se ve (actualizado_en).
+    const parcharCaso = (casoId, cambios) =>
+      parchar(`/casos/${encodeURIComponent(casoId)}`, cambios, tokenDeSesion());
+
+    // Crear (sin id) o editar una ecuación: validar, avisar si repite otra
+    // y mandarla.
+    const guardarEcuacion = async (form, id) => {
+      const hecha = nuevaEcuacion(form, datos.ecuaciones ?? [], idiomaRef.current.t);
+      if (hecha.error) return { ok: false, error: hecha.error, campo: hecha.campo };
+      const repetida = datos.ecuaciones?.find((e) => e.id !== id && mismaExpresion(e.formula, hecha.ecuacion.formula));
+      if (repetida && !form.confirmarVariante) return { ok: false, duplicada: true };
+      const cuerpo = { ...hecha.ecuacion, confirmar_variante: Boolean(form.confirmarVariante) };
+      const r = id
+        ? await parchar(`/ecuaciones/${encodeURIComponent(id)}`, cuerpo, tokenDeSesion())
+        : await mandar("/ecuaciones", cuerpo, tokenDeSesion(), { idempotencia: nuevaClave() });
+      if (!r.ok) {
+        if (r.error.codigo === "ecuacion_duplicada") return { ok: false, duplicada: true };
+        return { ok: false, error: r.error, campo: r.error.campo };
+      }
+      const ecuacion = r.datos.ecuacion;
+      setDatos((d) => ({ ...d, ecuaciones: id ? ponerFila(d.ecuaciones ?? [], ecuacion) : [ecuacion, ...(d.ecuaciones ?? [])] }));
+      return { ok: true, ecuacion };
     };
 
     return {
       ecuaciones: datos.ecuaciones ?? [],
-      async crearEcuacion(form) {
-        const creada = nuevaEcuacion(form, datos.ecuaciones ?? [], idiomaRef.current.t);
-        if (creada.error) return { ok: false, error: creada.error, campo: creada.campo };
-        const duplicada = datos.ecuaciones?.find((e) => mismaExpresion(e.formula, creada.ecuacion.formula));
-        if (duplicada && !form.confirmarVariante) {
-          return { ok: false, duplicada: true };
-        }
-        const r = await mandar("/ecuaciones", {
-          ...creada.ecuacion,
-          confirmar_variante: Boolean(form.confirmarVariante),
-        }, await tokenDeSesion(), { idempotencia: nuevaClave() });
-        if (!r.ok) {
-          if (r.error.codigo === "ecuacion_duplicada") return { ok: false, duplicada: true };
-          return { ok: false, error: r.error, campo: r.error.campo };
-        }
-        setDatos((d) => ({ ...d, ecuaciones: [r.datos.ecuacion, ...(d.ecuaciones ?? [])] }));
-        return { ok: true, ecuacion: r.datos.ecuacion };
-      },
-      async editarEcuacion(id, form) {
-        const editada = nuevaEcuacion(form, datos.ecuaciones ?? [], idiomaRef.current.t);
-        if (editada.error) return { ok: false, error: editada.error, campo: editada.campo };
-        const duplicada = datos.ecuaciones?.find((e) => e.id !== id && mismaExpresion(e.formula, editada.ecuacion.formula));
-        if (duplicada && !form.confirmarVariante) return { ok: false, duplicada: true };
-        const r = await parchar(`/ecuaciones/${encodeURIComponent(id)}`, {
-          ...editada.ecuacion,
-          confirmar_variante: Boolean(form.confirmarVariante),
-        }, await tokenDeSesion());
-        if (!r.ok) {
-          if (r.error.codigo === "ecuacion_duplicada") return { ok: false, duplicada: true };
-          return { ok: false, error: r.error, campo: r.error.campo };
-        }
-        setDatos((d) => ({ ...d, ecuaciones: ponerFila(d.ecuaciones ?? [], r.datos.ecuacion) }));
-        return { ok: true, ecuacion: r.datos.ecuacion };
-      },
+      crearEcuacion: (form) => guardarEcuacion(form),
+      editarEcuacion: (id, form) => guardarEcuacion(form, id),
       async eliminarEcuacion(id) {
-        const r = await quitar(`/ecuaciones/${encodeURIComponent(id)}`, await tokenDeSesion());
+        const r = await quitar(`/ecuaciones/${encodeURIComponent(id)}`, tokenDeSesion());
         if (!r.ok) return {
           ok: false,
           error: r.error,
@@ -638,7 +633,7 @@ export function DatosProvider({ children }) {
       // encontró al revisar. Son dos cosas distintas y las dos quedan.
       async cargarDiagnostico(casoId, diagnostico) {
         const actual = datos.casos.find((c) => c.id === casoId);
-        const r = await llamarCasos(`/casos/${encodeURIComponent(casoId)}`, { diagnostico, actualizado_en: actual?.actualizado_en }, { metodo: "PATCH" });
+        const r = await parcharCaso(casoId, { diagnostico, actualizado_en: actual?.actualizado_en });
         if (!r.ok) return setAviso(r.error);
         incorporarCasoApi(r.datos); return r.datos.caso;
       },
@@ -649,7 +644,7 @@ export function DatosProvider({ children }) {
       // valor viejo va en el detalle y no se pierde.
       async ponerIdentificador(casoId, identificador) {
         const actual = datos.casos.find((c) => c.id === casoId);
-        const r = await llamarCasos(`/casos/${encodeURIComponent(casoId)}`, { identificador, actualizado_en: actual?.actualizado_en }, { metodo: "PATCH" });
+        const r = await parcharCaso(casoId, { identificador, actualizado_en: actual?.actualizado_en });
         if (!r.ok) return setAviso(r.error);
         incorporarCasoApi(r.datos); return r.datos.caso;
       },
@@ -660,9 +655,9 @@ export function DatosProvider({ children }) {
       async editarCaso(casoId, { nombre, servicio }) {
         const caso = datos.casos.find((c) => c.id === casoId);
         if (!caso) return;
-        const r = await llamarCasos(`/casos/${encodeURIComponent(casoId)}`, {
+        const r = await parcharCaso(casoId, {
           nombre: nombre.trim() || null, servicio: servicio.trim(), actualizado_en: caso.actualizado_en,
-        }, { metodo: "PATCH" });
+        });
         if (!r.ok) return setAviso(r.error);
         incorporarCasoApi(r.datos); return r.datos.caso;
       },
@@ -674,9 +669,9 @@ export function DatosProvider({ children }) {
       async corregirVolverEn(casoId, volverEn) {
         const caso = datos.casos.find((c) => c.id === casoId);
         if (!caso) return { ok: false, error: errorLocal("caso_ya_no_esta") };
-        const r = await llamarCasos(`/casos/${encodeURIComponent(casoId)}`, {
+        const r = await parcharCaso(casoId, {
           volver_en: volverEnParaLaApi(volverEn), actualizado_en: caso.actualizado_en,
-        }, { metodo: "PATCH" });
+        });
         if (!r.ok) {
           if (r.error.codigo === "choque") setRefresco((n) => n + 1);
           return { ok: false, error: r.error };
@@ -693,14 +688,6 @@ export function DatosProvider({ children }) {
         incorporarCasoApi({ evento: r.datos }); return r.datos;
       },
 
-      // "tambien" son columnas del caso que ese mismo cambio de estado deja
-      // escritas. Hoy la usa una sola pantalla: al entregar se registra el
-      // cobro (SCRUM-74), y cerrar y cobrar son una sola cosa para el negocio.
-      // Va acá y no en una función aparte para que sea una sola escritura a la
-      // base: dos dejarían el caso cerrado y sin cobro si la segunda falla.
-      //
-      // Entregar es un cambio de estado, pero en el historial va aparte: es
-      // lo que más se quiere contar ("cuándo terminan", dice SCRUM-75).
       // Mover el caso de estado desde el desplegable, o reabrirlo si estaba
       // entregado. Entregar no pasa por acá: es cobrar y cerrar en un gesto,
       // y tiene su acción (entregarCaso).
@@ -750,7 +737,7 @@ export function DatosProvider({ children }) {
 
         const r = await mandar(`/casos/${encodeURIComponent(casoId)}/cobros`, {
           monto: Number(monto), medio, nota,
-        }, await tokenDeSesion(), { idempotencia: nuevaClave() });
+        }, tokenDeSesion(), { idempotencia: nuevaClave() });
         if (!r.ok) return { ok: false, error: r.error };
         const nuevo = r.datos.cobro ?? r.datos;
         setDatos((d) => ponerCobro(d, nuevo));
@@ -763,7 +750,7 @@ export function DatosProvider({ children }) {
       // el descuento total que queda (0 lo saca).
       async cambiarDescuento(casoId, monto, { antes = 0 } = {}) {
         const nuevo = Math.max(0, Number(monto) || 0);
-        const r = await reemplazar(`/casos/${encodeURIComponent(casoId)}/descuento`, { monto: nuevo }, await tokenDeSesion());
+        const r = await reemplazar(`/casos/${encodeURIComponent(casoId)}/descuento`, { monto: nuevo }, tokenDeSesion());
         if (!r.ok) { setAviso(r.error); return { ok: false, error: r.error }; }
         setDatos((d) => ({ ...d, casos: d.casos.map((c) => c.id === casoId ? r.datos.caso ?? r.datos : c) }));
         if (r.datos.evento) setDatos((d) => ({ ...d, eventos: [r.datos.evento, ...d.eventos] }));
@@ -778,7 +765,7 @@ export function DatosProvider({ children }) {
       pagosEnLinea: pagosEnLinea(),
 
       async estadoMercadoPago() {
-        const token = await tokenDeSesion();
+        const token = tokenDeSesion();
         if (!token) return { ok: false, error: errorLocal("sesion_vencida") };
         const r = await traer("/cobros/mercadopago/status", token);
         return r.ok ? { ok: true, conectado: Boolean(r.datos?.conectado) }
@@ -786,21 +773,21 @@ export function DatosProvider({ children }) {
       },
 
       async conectarMercadoPago() {
-        const token = await tokenDeSesion();
+        const token = tokenDeSesion();
         if (!token) return { ok: false, error: errorLocal("sesion_vencida") };
         const r = await mandar("/cobros/mercadopago/conectar", {}, token);
         return r.ok ? { ok: true, url: r.datos.url } : { ok: false, error: r.error };
       },
 
       async desvincularMercadoPago() {
-        const token = await tokenDeSesion();
+        const token = tokenDeSesion();
         if (!token) return { ok: false, error: errorLocal("sesion_vencida") };
         const r = await quitar("/cobros/mercadopago/vinculacion", token);
         return r.ok ? { ok: true } : { ok: false, error: r.error };
       },
 
       async conciliarCobrosMercadoPago(casoId) {
-        const token = await tokenDeSesion();
+        const token = tokenDeSesion();
         if (!token) return { ok: false, error: errorLocal("sesion_vencida") };
         const r = await mandar(`/casos/${encodeURIComponent(casoId)}/cobros/conciliar`, {}, token);
         return r.ok ? { ok: true, ...r.datos } : { ok: false, error: r.error };
@@ -819,7 +806,7 @@ export function DatosProvider({ children }) {
 
         if (!pagosEnLinea().disponible) return { ok: false, error: errorLocal("pagos_no_conectados") };
 
-        const token = await tokenDeSesion();
+        const token = tokenDeSesion();
         if (!token) return { ok: false, error: errorLocal("sesion_vencida") };
         const r = await mandar(`/casos/${encodeURIComponent(casoId)}/cobros/en-linea`, {
           monto: Number(monto), medio,
@@ -836,7 +823,7 @@ export function DatosProvider({ children }) {
       // (un pago que entró por link) no llega solo. Devuelve los que pasaron
       // a pagado desde la última vez, para que la pantalla lo pueda contar.
       async refrescarCobros(casoId) {
-        const r = await traer(`/casos/${encodeURIComponent(casoId)}/cobros`, await tokenDeSesion());
+        const r = await traer(`/casos/${encodeURIComponent(casoId)}/cobros`, tokenDeSesion());
         if (!r.ok) return { ok: false, pagados: [] };
         const nuevos = r.datos ?? [];
         const antes = new Map(datos.cobros.filter((c) => c.caso_id === casoId).map((c) => [c.id, c.estado]));
@@ -867,7 +854,7 @@ export function DatosProvider({ children }) {
         // Si era un pedido por link o QR, la API además lo da de baja en el
         // medio de pago: si no, el cliente todavía podría pagarlo.
         const r = await mandar(`/cobros/${encodeURIComponent(cobroId)}/anular`, { motivo },
-          await tokenDeSesion(), { idempotencia: nuevaClave() });
+          tokenDeSesion(), { idempotencia: nuevaClave() });
         if (!r.ok) return { ok: false, error: r.error };
         const anulado = r.datos.cobro;
         setDatos((d) => ponerCobro(d, anulado));
@@ -876,52 +863,18 @@ export function DatosProvider({ children }) {
       },
 
       // Los agregados se consultan por separado de las listas de la pantalla.
-      async consultarCasosDashboard(periodo) {
-        const r = await traer(`/dashboard/casos?${new URLSearchParams(periodo)}`, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        if (r.datos.negocio_id !== datos.negocio?.id)
-          return { ok: false, error: errorLocal("cambio_de_negocio") };
-        if (!r.datos.cerrados || !Array.isArray(r.datos.cerrados.por_dia))
-          return { ok: false, error: errorLocal("cierres_sin_datos") };
-        return { ok: true, estadisticas: r.datos };
-      },
-
-      async consultarCobrosDashboard(periodo) {
-        const r = await traer(`/dashboard/cobros?${new URLSearchParams(periodo)}`, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        if (r.datos.negocio_id !== datos.negocio?.id)
-          return { ok: false, error: errorLocal("cambio_de_negocio") };
-        return { ok: true, estadisticas: r.datos };
-      },
-
-      async consultarInventarioDashboard() {
-        const r = await traer("/dashboard/inventario", await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        if (r.datos.negocio_id !== datos.negocio?.id)
-          return { ok: false, error: errorLocal("cambio_de_negocio") };
-        return { ok: true, estadisticas: r.datos };
-      },
-
-      async consultarClientesDashboard(periodo) {
-        const r = await traer(`/dashboard/clientes?${new URLSearchParams(periodo)}`, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        if (r.datos.negocio_id !== datos.negocio?.id)
-          return { ok: false, error: errorLocal("cambio_de_negocio") };
-        return { ok: true, estadisticas: r.datos };
-      },
-
-      async consultarResumenDashboard(periodo) {
-        const r = await traer(`/dashboard/resumen?${new URLSearchParams(periodo)}`, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        if (r.datos.negocio_id !== datos.negocio?.id)
-          return { ok: false, error: errorLocal("cambio_de_negocio") };
-        return { ok: true, resumen: r.datos };
-      },
+      consultarCasosDashboard: (periodo) =>
+        consultarDashboard("casos", periodo, "estadisticas", (d) =>
+          !d.cerrados || !Array.isArray(d.cerrados.por_dia) ? "cierres_sin_datos" : null),
+      consultarCobrosDashboard: (periodo) => consultarDashboard("cobros", periodo),
+      consultarInventarioDashboard: () => consultarDashboard("inventario"),
+      consultarClientesDashboard: (periodo) => consultarDashboard("clientes", periodo),
+      consultarResumenDashboard: (periodo) => consultarDashboard("resumen", periodo, "resumen"),
 
       // Los mensajes por WhatsApp: el de seguimiento que se manda al
       // entregar y el recordatorio de turno (R-4b).
       async consultarSeguimiento() {
-        const r = await traer("/negocio/seguimiento", await tokenDeSesion());
+        const r = await traer("/negocio/seguimiento", tokenDeSesion());
         return r.ok ? { ok: true, configuracion: r.datos } : { ok: false, error: r.error };
       },
 
@@ -929,13 +882,13 @@ export function DatosProvider({ children }) {
       // pedido, con el limite y el cursor de todas las listas: la bandeja
       // del negocio, de la más vieja a la más nueva, sin contexto.
       async leerRespuestas({ limite, cursor } = {}) {
-        return paginaDeRespuestas("/seguimiento/respuestas", { limite, cursor }, await tokenDeSesion());
+        return paginaDeRespuestas("/seguimiento/respuestas", { limite, cursor }, tokenDeSesion());
       },
 
       // Las de un caso, con el aviso que contestó cada una (contexto).
       async leerRespuestasDelCaso(casoId, { limite, cursor } = {}) {
         return paginaDeRespuestas(
-          `/casos/${encodeURIComponent(casoId)}/seguimiento/respuestas`, { limite, cursor }, await tokenDeSesion()
+          `/casos/${encodeURIComponent(casoId)}/seguimiento/respuestas`, { limite, cursor }, tokenDeSesion()
         );
       },
 
@@ -949,7 +902,7 @@ export function DatosProvider({ children }) {
           ...(cursor ? { cursor } : {}),
         });
         const ruta = `/clientes/${encodeURIComponent(clienteId)}/whatsapp`;
-        const r = await traer(consulta.toString() ? `${ruta}?${consulta}` : ruta, await tokenDeSesion());
+        const r = await traer(consulta.toString() ? `${ruta}?${consulta}` : ruta, tokenDeSesion());
         if (!r.ok) return { ok: false, error: r.error };
         return {
           ok: true,
@@ -967,7 +920,7 @@ export function DatosProvider({ children }) {
       // conversación, para sumarlo sin volver a leerla.
       async mandarWhatsapp(clienteId, texto) {
         const r = await mandar(`/clientes/${encodeURIComponent(clienteId)}/whatsapp`, { texto },
-          await tokenDeSesion(), { idempotencia: nuevaClave() });
+          tokenDeSesion(), { idempotencia: nuevaClave() });
         if (!r.ok) return { ok: false, error: r.error };
         setRespuestasSinVer((s) => s && { ...s, lista: s.lista.filter((x) => x.cliente_id !== clienteId) });
         return { ok: true, mensaje: r.datos.mensaje };
@@ -978,7 +931,7 @@ export function DatosProvider({ children }) {
       // libre. Sin la plantilla aprobada, 503 plantilla_no_configurada.
       async retomarConversacion(clienteId) {
         const r = await mandar(`/clientes/${encodeURIComponent(clienteId)}/whatsapp/retomar`, {},
-          await tokenDeSesion(), { idempotencia: nuevaClave() });
+          tokenDeSesion(), { idempotencia: nuevaClave() });
         if (!r.ok) return { ok: false, error: r.error };
         return { ok: true, mensaje: r.datos.mensaje };
       },
@@ -989,7 +942,7 @@ export function DatosProvider({ children }) {
       async leerRespuestasSinVer() {
         if (leyendoSinVer.current) return;
         leyendoSinVer.current = true;
-        const token = await tokenDeSesion();
+        const token = tokenDeSesion();
         const lista = [];
         let cursor = null;
         let completas = false;
@@ -1013,7 +966,7 @@ export function DatosProvider({ children }) {
       // "Ya lo vi": todo lo de ese cliente, o lo de ese teléfono si no es
       // cliente de nadie. Si después escribe otra vez, vuelve a aparecer.
       async marcarRespuestasVistas({ clienteId, telefono }) {
-        const token = await tokenDeSesion();
+        const token = tokenDeSesion();
         const r = clienteId
           ? await mandar(`/clientes/${encodeURIComponent(clienteId)}/whatsapp/visto`, {}, token)
           : await mandar("/seguimiento/respuestas/visto", { telefono }, token);
@@ -1031,7 +984,7 @@ export function DatosProvider({ children }) {
       // ({ activo, horas, mensaje }) y en "volver" el de cuándo le toca
       // volver ({ activo, dias, mensaje }). Se manda sólo lo que cambió.
       async configurarSeguimiento(cambios) {
-        const r = await parchar("/negocio/seguimiento", cambios, await tokenDeSesion());
+        const r = await parchar("/negocio/seguimiento", cambios, tokenDeSesion());
         return r.ok ? { ok: true, configuracion: r.datos } : { ok: false, error: r.error };
       },
 
@@ -1048,7 +1001,7 @@ export function DatosProvider({ children }) {
           resto,
           volver_en: volverEnParaLaApi(volverEn),
           ...seguimientoParaLaApi(seguimiento),
-        }, await tokenDeSesion(), { idempotencia: nuevaClave() });
+        }, tokenDeSesion(), { idempotencia: nuevaClave() });
         // El campo dice en qué paso de la entrega mostrar el error.
         if (!r.ok) return { ok: false, error: r.error, campo: r.error.campo };
         setDatos((d) => {
@@ -1077,7 +1030,7 @@ export function DatosProvider({ children }) {
           && seguimiento.mensaje.trim() !== seguimiento.mensajeGuardado.trim()) {
           const actualizado = await parchar("/negocio/seguimiento", {
             mensaje: seguimiento.mensaje.trim(),
-          }, await tokenDeSesion());
+          }, tokenDeSesion());
           if (!actualizado.ok) {
             avisos.push(tt("datos.cierre.mensajeNoGuardado", { motivo: textoDeError(idiomaRef.current.t, actualizado.error) }));
           }
@@ -1182,7 +1135,7 @@ export function DatosProvider({ children }) {
         const paso = datos.pasos.find((p) => p.id === pasoId);
         if (!paso || paso.estado !== "esperando") return;
 
-        const r = await llamarCasos(`/pasos/${encodeURIComponent(pasoId)}`, undefined, { metodo: "DELETE" });
+        const r = await quitar(`/pasos/${encodeURIComponent(pasoId)}`, tokenDeSesion());
         if (!r.ok) return setAviso(r.error);
         setDatos((d) => ({ ...d, pasos: d.pasos.filter((p) => p.id !== pasoId),
           eventos: r.datos.evento ? [r.datos.evento, ...d.eventos] : d.eventos }));
@@ -1263,7 +1216,7 @@ export function DatosProvider({ children }) {
       // null. La clave de idempotencia hace que un reintento por mala
       // conexión no sume dos veces.
       async agregarInsumo(form) {
-        const r = await mandar("/insumos", productoParaLaApi({ ...form, categoria: categoriaParaGuardar(form.categoria, datos.negocio?.rubro) }), await tokenDeSesion(), {
+        const r = await mandar("/insumos", productoParaLaApi({ ...form, categoria: categoriaParaGuardar(form.categoria, datos.negocio?.rubro) }), tokenDeSesion(), {
           idempotencia: nuevaClave(),
         });
         if (!r.ok) {
@@ -1294,7 +1247,7 @@ export function DatosProvider({ children }) {
         const actual = datos.insumos.find((i) => i.id === insumoId);
         if (!actual) return null;
         const r = await reemplazar(`/insumos/${insumoId}`,
-          { ...productoParaLaApi({ ...form, categoria: categoriaParaGuardar(form.categoria, datos.negocio?.rubro) }), actualizado_en: actual.actualizado_en }, await tokenDeSesion());
+          { ...productoParaLaApi({ ...form, categoria: categoriaParaGuardar(form.categoria, datos.negocio?.rubro) }), actualizado_en: actual.actualizado_en }, tokenDeSesion());
         if (!r.ok) {
           setAviso(r.error);
           if (r.error.codigo === "choque") setRefresco((n) => n + 1);
@@ -1314,7 +1267,7 @@ export function DatosProvider({ children }) {
       // "Editar categorías": la lista entera. Los productos de una categoría
       // borrada vuelven de la API sin categoría. Devuelve true si se guardó.
       async guardarCategorias(lista) {
-        const r = await reemplazar("/categorias", { valor: lista }, await tokenDeSesion());
+        const r = await reemplazar("/categorias", { valor: lista }, tokenDeSesion());
         if (!r.ok) {
           setAviso(r.error);
           return false;
@@ -1331,7 +1284,6 @@ export function DatosProvider({ children }) {
       eliminarInsumo(insumoId) {
         setDatos((d) => ({ ...d, insumos: d.insumos.filter((i) => i.id !== insumoId) }));
         enLaApi((token) => quitar(`/insumos/${insumoId}`, token));
-        return;
       },
 
       // ---------- equipo ----------
@@ -1357,7 +1309,6 @@ export function DatosProvider({ children }) {
         }));
         enLaApi((token) => parchar(`/equipo/${empleadoId}/rol`, { rol_id: rolId }, token),
           ({ empleado }) => setDatos((d) => ({ ...d, empleados: ponerFila(d.empleados, empleado) })));
-        return;
       },
 
       // ---------- roles (docs/roles.md) ----------
@@ -1368,14 +1319,14 @@ export function DatosProvider({ children }) {
       roles: datos.roles,
 
       async cargarRoles() {
-        const r = await traer("/roles", await tokenDeSesion());
+        const r = await traer("/roles", tokenDeSesion());
         if (r.ok) setDatos((d) => ({ ...d, roles: r.datos.roles }));
         else setAviso(r.error);
         return r.ok ? { ok: true } : { ok: false, error: r.error };
       },
 
       async guardarRol({ id, nombre, permisos }) {
-        const token = await tokenDeSesion();
+        const token = tokenDeSesion();
         const r = id
           ? await parchar(`/roles/${encodeURIComponent(id)}`, { nombre, permisos }, token)
           : await mandar("/roles", { nombre, permisos }, token);
@@ -1384,7 +1335,7 @@ export function DatosProvider({ children }) {
       },
 
       async borrarRol(id) {
-        const r = await quitar(`/roles/${encodeURIComponent(id)}`, await tokenDeSesion());
+        const r = await quitar(`/roles/${encodeURIComponent(id)}`, tokenDeSesion());
         if (r.ok) setDatos((d) => ({ ...d, roles: r.datos.roles }));
         return r.ok ? { ok: true } : { ok: false, error: r.error };
       },
@@ -1396,23 +1347,23 @@ export function DatosProvider({ children }) {
       // reintento de "hacer" o "restablecer" lleva su propia clave: no hace
       // otra copia ni pisa la de "antes de restablecer".
       async cargarCopias() {
-        const r = await traer("/copias", await tokenDeSesion());
+        const r = await traer("/copias", tokenDeSesion());
         return r.ok ? { ok: true, copias: r.datos } : { ok: false, error: r.error };
       },
 
       async configurarCopias({ automatica, hora }) {
-        const r = await reemplazar("/copias/configuracion", { automatica, hora }, await tokenDeSesion());
+        const r = await reemplazar("/copias/configuracion", { automatica, hora }, tokenDeSesion());
         return r.ok ? { ok: true, copias: r.datos } : { ok: false, error: r.error };
       },
 
       async hacerCopia() {
-        const r = await mandar("/copias", {}, await tokenDeSesion(), { idempotencia: nuevaClave() });
+        const r = await mandar("/copias", {}, tokenDeSesion(), { idempotencia: nuevaClave() });
         return r.ok ? { ok: true, copias: r.datos } : { ok: false, error: r.error };
       },
 
       // Cambia todo el negocio: quien llama tiene que recargar la pantalla.
       async restablecerCopia(id) {
-        const r = await mandar(`/copias/${encodeURIComponent(id)}/restablecer`, {}, await tokenDeSesion(),
+        const r = await mandar(`/copias/${encodeURIComponent(id)}/restablecer`, {}, tokenDeSesion(),
           { idempotencia: nuevaClave() });
         return r.ok ? { ok: true } : { ok: false, error: r.error };
       },
@@ -1428,13 +1379,12 @@ export function DatosProvider({ children }) {
           ),
         }));
         enLaApi((token) => mandar(`/equipo/${empleadoId}/sacar`, {}, token));
-        return;
       },
 
       // ---------- clientes ----------
       agregarCliente({ nombre, telefono, email = null, notas }) {
         const cliente = {
-          id: nuevoId(),
+          id: nuevaClave(),
           negocio_id: datos.negocio.id,
           nombre,
           telefono,
@@ -1470,7 +1420,6 @@ export function DatosProvider({ children }) {
         }));
         enLaApi((token) => parchar(`/clientes/${clienteId}`, { telefono, actualizado_en: version(datos.clientes, clienteId) }, token),
           ({ cliente }) => setDatos((d) => ({ ...d, clientes: ponerFila(d.clientes, cliente) })));
-        return;
       },
 
       // El mail y el canal del cliente, desde su ficha (083). Como el
@@ -1492,7 +1441,7 @@ export function DatosProvider({ children }) {
       // en su historial quién y cuándo. Se espera la respuesta, porque es el
       // único camino y no hay nada que mostrar antes. El error va traducido.
       async revertirBajaDeAvisos(clienteId) {
-        const r = await mandar(`/clientes/${encodeURIComponent(clienteId)}/revertir-baja`, {}, await tokenDeSesion());
+        const r = await mandar(`/clientes/${encodeURIComponent(clienteId)}/revertir-baja`, {}, tokenDeSesion());
         // "errorOriginal" es el de la API: la pantalla lo traduce a su idioma.
         if (!r.ok) return { ok: false, error: errorAlRevertirBaja(r.error, idiomaRef.current), errorOriginal: r.error };
         setDatos((d) => ({ ...d, clientes: ponerFila(d.clientes, r.datos.cliente) }));
@@ -1517,7 +1466,7 @@ export function DatosProvider({ children }) {
         const r = await mandar(
           "/turnos",
           turnoParaLaApi({ clienteId, nombreCliente, telefono, email, motivo, empiezaEn }),
-          await tokenDeSesion(),
+          tokenDeSesion(),
           { idempotencia: nuevaClave() }
         );
         if (!r.ok) {
@@ -1542,7 +1491,7 @@ export function DatosProvider({ children }) {
         const r = await parchar(`/turnos/${encodeURIComponent(turnoId)}`, {
           empieza_en: instanteParaLaApi(empiezaEn),
           actualizado_en: version(datos.turnos, turnoId),
-        }, await tokenDeSesion());
+        }, tokenDeSesion());
         if (!r.ok) return { ok: false, error: r.error };
         setDatos((d) => ({ ...d, turnos: ponerFila(d.turnos, r.datos) }));
         return { ok: true, turno: r.datos, avisoDelRecordatorio: avisoAlAnotar(r.datos.recordatorio), recordatorio: r.datos.recordatorio };
@@ -1559,7 +1508,6 @@ export function DatosProvider({ children }) {
           ),
         }));
         enLaApi((token) => mandar(`/turnos/${turnoId}/atender`, { caso_id: casoId }, token), (turno) => setDatos((d) => ({ ...d, turnos: ponerFila(d.turnos, turno) })));
-        return;
       },
 
       // Marcar que vino se puede deshacer. El caso que haya salido
@@ -1572,7 +1520,6 @@ export function DatosProvider({ children }) {
           ),
         }));
         enLaApi((token) => mandar(`/turnos/${turnoId}/desatender`, {}, token), (turno) => setDatos((d) => ({ ...d, turnos: ponerFila(d.turnos, turno) })));
-        return;
       },
 
       // Confirmar, cancelar, y el "Deshacer" que vuelve al estado de antes.
@@ -1585,7 +1532,6 @@ export function DatosProvider({ children }) {
         }));
         enLaApi((token) => parchar(`/turnos/${turnoId}`, { estado, actualizado_en: version(datos.turnos, turnoId) }, token),
           (turno) => setDatos((d) => ({ ...d, turnos: ponerFila(d.turnos, turno) })));
-        return;
       },
 
       // ---------- negocio ----------
@@ -1595,7 +1541,7 @@ export function DatosProvider({ children }) {
         const r = await mandar(
           "/negocios",
           { nombre, rubro, modulos: preset(rubro).modulos ?? [] },
-          await tokenDeSesion(),
+          tokenDeSesion(),
           { idempotencia: nuevaClave() }
         );
         if (!r.ok) return { ok: false, error: r.error };
@@ -1605,7 +1551,7 @@ export function DatosProvider({ children }) {
       // Sólo quien creó el negocio (lo decide la base, 062). El nombre va en el
       // cuerpo del DELETE como confirmación. Al salir bien, la pantalla recarga.
       async borrarNegocio(nombre) {
-        const r = await quitar("/negocio", await tokenDeSesion(), { cuerpo: { nombre } });
+        const r = await quitar("/negocio", tokenDeSesion(), { cuerpo: { nombre } });
         return r.ok ? { ok: true } : { ok: false, error: r.error };
       },
 
@@ -1615,8 +1561,7 @@ export function DatosProvider({ children }) {
       // igual (013_rubro_fijo.sql); esto evita llegar hasta ahí.
       cambiarRubro(rubro) {
         if (datos.casos.length > 0) return false;
-        setDatos((d) => ({ ...d, negocio: { ...d.negocio, rubro } }));
-        enLaApi((token) => parchar("/negocio", { rubro, actualizado_en: datos.negocio?.actualizado_en }, token), ({ negocio }) => ponerNegocio(negocio));
+        cambiarNegocio({ rubro });
         return true;
       },
 
@@ -1644,80 +1589,26 @@ export function DatosProvider({ children }) {
           // El mail (084): va como «Responder a» en los avisos por mail.
           email: (email ?? "").trim() || null,
         };
-        setDatos((d) => ({ ...d, negocio: { ...d.negocio, ...cambios } }));
-        enLaApi((token) => parchar("/negocio", { ...cambios, actualizado_en: datos.negocio?.actualizado_en }, token), ({ negocio }) => ponerNegocio(negocio));
-        return;
+        cambiarNegocio(cambios);
       },
 
       // Compartir la agenda: el link con el que un cliente pide turno solo
-      // (024). Devuelve siempre el mismo código: uno nuevo dejaría muerto el
-      // que el negocio ya puso en su perfil de Instagram.
-      async compartirAgenda() {
-        if (datos.negocio?.agenda_codigo)
-          return { ok: true, codigo: datos.negocio.agenda_codigo };
-
-        const r = await mandar("/negocio/agenda/compartir", {}, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        sinVersionDelNegocio({ agenda_codigo: r.datos.codigo });
-        return { ok: true, codigo: r.datos.codigo };
-      },
-
-      async dejarDeCompartirAgenda() {
-        const r = await mandar("/negocio/agenda/dejar-de-compartir", {}, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        sinVersionDelNegocio({ agenda_codigo: null });
-        return { ok: true };
-      },
-
-      // Compartir la landing: el link para el Instagram del negocio. Igual que
-      // la agenda, devuelve siempre el mismo código: uno nuevo dejaría muerto el
-      // que ya está publicado.
-      async compartirLanding() {
-        if (datos.negocio?.landing_codigo)
-          return { ok: true, codigo: datos.negocio.landing_codigo };
-
-        const r = await mandar("/negocio/landing/compartir", {}, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        sinVersionDelNegocio({ landing_codigo: r.datos.codigo });
-        return { ok: true, codigo: r.datos.codigo };
-      },
-
-      async dejarDeCompartirLanding() {
-        const r = await mandar("/negocio/landing/dejar-de-compartir", {}, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        sinVersionDelNegocio({ landing_codigo: null });
-        return { ok: true };
-      },
+      // (024), y la landing: el link para el Instagram del negocio. Devuelven
+      // siempre el mismo código: uno nuevo dejaría muerto el que ya está
+      // publicado.
+      compartirAgenda: () => compartir("agenda"),
+      dejarDeCompartirAgenda: () => dejarDeCompartir("agenda"),
+      compartirLanding: () => compartir("landing"),
+      dejarDeCompartirLanding: () => dejarDeCompartir("landing"),
 
       // La landing del negocio (docs/landing-por-negocio.md): la
       // personalización entera, o null para volver a la de fábrica. No es
       // optimista como cambiarInicio: el editor tiene un botón Guardar y
       // tiene que poder decir si salió.
       async guardarLanding(valor) {
-        const r = await reemplazar("/negocio/landing", { valor }, await tokenDeSesion());
+        const r = await reemplazar("/negocio/landing", { valor }, tokenDeSesion());
         if (!r.ok) return { ok: false, error: r.error };
         if (r.datos.negocio) ponerNegocio(r.datos.negocio);
-        return { ok: true };
-      },
-
-      // El link del calendario (027). Es otro código y otro interruptor que el
-      // de pedir turno, porque muestran cosas distintas a gente distinta: aquél
-      // sólo horarios ocupados para cualquiera, éste los turnos con nombre y
-      // teléfono para el dueño.
-      async compartirCalendario() {
-        if (datos.negocio?.ics_codigo)
-          return { ok: true, codigo: datos.negocio.ics_codigo };
-
-        const r = await mandar("/negocio/calendario/compartir", {}, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        sinVersionDelNegocio({ ics_codigo: r.datos.codigo });
-        return { ok: true, codigo: r.datos.codigo };
-      },
-
-      async dejarDeCompartirCalendario() {
-        const r = await mandar("/negocio/calendario/dejar-de-compartir", {}, await tokenDeSesion());
-        if (!r.ok) return { ok: false, error: r.error };
-        sinVersionDelNegocio({ ics_codigo: null });
         return { ok: true };
       },
 
@@ -1730,7 +1621,7 @@ export function DatosProvider({ children }) {
       guardarHorarios(horarios) {
         setDatos((d) => ({ ...d, negocio: { ...d.negocio, horarios } }));
         (async () => {
-          const r = await reemplazar("/negocio/horarios", horarios, await tokenDeSesion());
+          const r = await reemplazar("/negocio/horarios", horarios, tokenDeSesion());
           if (!r.ok) {
             setAviso(r.error);
             setRefresco((n) => n + 1);
@@ -1738,7 +1629,6 @@ export function DatosProvider({ children }) {
           }
           sinVersionDelNegocio({ horarios: r.datos.horarios });
         })();
-        return;
       },
 
       // Después de guardar el perfil (SCRUM-118). No escribe nada en la base:
@@ -1761,16 +1651,13 @@ export function DatosProvider({ children }) {
       // Con qué nace el nombre de los casos nuevos (SCRUM-119). No toca los
       // que ya existen: esos se editan de a uno desde el caso.
       cambiarNombrarCasos(modo) {
-        setDatos((d) => ({ ...d, negocio: { ...d.negocio, nombrar_casos: modo } }));
-        enLaApi((token) => parchar("/negocio", { nombrar_casos: modo, actualizado_en: datos.negocio?.actualizado_en }, token), ({ negocio }) => ponerNegocio(negocio));
-        return;
+        cambiarNegocio({ nombrar_casos: modo });
       },
 
       // Cómo se muestran los cinco estados del flujo. Las claves siguen
       // siendo las mismas; sólo cambian el nombre y el símbolo visibles.
       cambiarPresentacionEstados(estados) {
-        setDatos((d) => ({ ...d, negocio: { ...d.negocio, estados } }));
-        enLaApi((token) => parchar("/negocio", { estados, actualizado_en: datos.negocio?.actualizado_en }, token), ({ negocio }) => ponerNegocio(negocio));
+        cambiarNegocio({ estados });
       },
 
       // Lo que propone el Asistente y la persona aplica (src/lib/asistente.js).
@@ -1779,7 +1666,7 @@ export function DatosProvider({ children }) {
       // dejó el primero. Después los módulos, que van sin versión. A
       // diferencia del resto, espera a la API: el chat dice si salió bien.
       async aplicarConfiguracion({ modulos, prendidos = [], ...ficha }) {
-        const token = await tokenDeSesion();
+        const token = tokenDeSesion();
         if (Object.keys(ficha).length) {
           const r = await parchar("/negocio", { ...ficha, actualizado_en: datos.negocio?.actualizado_en }, token);
           if (!r.ok) return r;
@@ -1807,7 +1694,6 @@ export function DatosProvider({ children }) {
       cambiarModulos(claves) {
         setDatos((d) => ({ ...d, negocio: { ...d.negocio, modulos_activos: claves } }));
         enLaApi((token) => reemplazar("/negocio/modulos", { valor: claves }, token), ({ negocio }) => negocio && ponerNegocio(negocio));
-        return;
       },
 
       // Cómo quedó acomodada la pantalla de Inicio. Recibe la lista completa,
@@ -1816,7 +1702,6 @@ export function DatosProvider({ children }) {
       cambiarInicio(config) {
         setDatos((d) => ({ ...d, negocio: { ...d.negocio, inicio: config } }));
         enLaApi((token) => reemplazar("/negocio/inicio", { valor: config }, token), ({ negocio }) => negocio && ponerNegocio(negocio));
-        return;
       },
 
       // avisarExito("Listo…", { deshacer: () => … }) suma un botón "Deshacer"

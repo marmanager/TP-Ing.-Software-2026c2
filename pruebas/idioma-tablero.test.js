@@ -235,6 +235,10 @@ test("cada error que arma datos.js existe en los dos idiomas y el castellano es 
     estado_sin_aviso: "El estado se cambió, pero no pudimos enviar el aviso por WhatsApp.",
     negocio_sin_base: "Tu negocio todavía no aparece en la base. Esperá unos segundos y volvé a entrar.",
     servidor_sin_leer: "No se pudo leer el servidor. Fijate la conexión y volvé a entrar.",
+    sin_api_contestar: "Por ahora no se puede contestar desde acá. Hablá con el negocio.",
+    sin_api_turno: "Por ahora no se puede pedir turno desde acá. Llamá al negocio.",
+    llave_vencida: "Pasó un rato desde que entraste. Volvé a poner tus datos.",
+    sin_almacenamiento: "Tu navegador no nos deja recordar que entraste. Probá abrir el link en otro navegador.",
   };
   for (const codigo of usados) {
     assert.equal(es.errores[codigo], viejo[codigo], `es.errores.${codigo}`);

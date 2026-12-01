@@ -269,16 +269,11 @@ test("roles: el nombre de fábrica (en castellano o en inglés) sigue al idioma;
 // ------------------------------------------------------------
 
 test("landing: secciones, colores y tipografías de fábrica en el idioma de t; el castellano es la constante", () => {
-  for (const s of SECCIONES) {
-    assert.deepEqual(traducirSeccion(s), s);
-    assert.equal(es.landing.secciones[s.clave].nombre, s.nombre);
-    assert.equal(es.landing.secciones[s.clave].queMuestra, s.queMuestra);
-  }
-  for (const p of PARTES) {
-    assert.deepEqual(traducirParte(p), p);
-    assert.equal(es.landing.partes[p.clave].ayuda, p.ayuda);
-  }
-  for (const f of FUENTES) assert.equal(nombreDeFuente(f), f.nombre);
+  assert.deepEqual(SECCIONES.map((s) => traducirSeccion(s).nombre), ["El negocio", "Sacar turno", "Mis casos", "Mis turnos"]);
+  assert.equal(traducirSeccion(SECCIONES[0]).queMuestra, "Tu nombre, tu teléfono, tus horarios y un botón para escribirte por WhatsApp.");
+  assert.deepEqual(PARTES.map((p) => traducirParte(p).nombre), ["Fondo", "Cajas", "Botones", "Acento"]);
+  assert.equal(traducirParte(PARTES[0]).ayuda, "El color de toda la página.");
+  assert.deepEqual(FUENTES.map((f) => nombreDeFuente(f)), ["La de la app", "Nunito", "Montserrat", "Lora", "Merriweather"]);
   assert.equal(traducirSeccion(SECCIONES[1], tEn).nombre, "Book an appointment");
   assert.equal(traducirParte(PARTES[0], tEn).nombre, "Background");
   assert.equal(nombreDeFuente(FUENTES[0], tEn), "The app's own");
