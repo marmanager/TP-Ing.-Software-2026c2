@@ -111,7 +111,7 @@ export const validarFormula = (formula, t = tCastellano) => analizarFormula(form
 
 export function limpiarVariables(variables = []) {
   return variables.map((variable) => ({
-    id: String(variable.id || globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`),
+    id: String(variable.id || crypto.randomUUID()),
     tipo: variable.tipo === "constante" ? "constante" : "variable",
     nombre: String(variable.nombre ?? "").trim(),
     descripcion: String(variable.descripcion ?? "").trim(),
@@ -127,10 +127,13 @@ export function limpiarDependencias(dependencias = []) {
   }));
 }
 
+// Un nombre que cumple el patrón y no es una función (sqrt).
+const nombreValido = (nombre) => NOMBRE.test(nombre) && !FUNCIONES.has(clave(nombre));
+
 export function errorDeVariables(variables = [], t = tCastellano) {
   const vistas = new Set();
   for (const variable of limpiarVariables(variables)) {
-    if (!NOMBRE.test(variable.nombre) || FUNCIONES.has(clave(variable.nombre))) {
+    if (!nombreValido(variable.nombre)) {
       return e(t, "nombreVariable");
     }
     const nombre = clave(variable.nombre);
@@ -146,7 +149,7 @@ export function errorDeDependencias(variables = [], dependencias = [], t = tCast
   const nombres = new Set(limpiarVariables(variables).map((variable) => clave(variable.nombre)));
   const ecuaciones = new Set();
   for (const dependencia of limpiarDependencias(dependencias)) {
-    if (!NOMBRE.test(dependencia.nombre) || FUNCIONES.has(clave(dependencia.nombre))) {
+    if (!nombreValido(dependencia.nombre)) {
       return e(t, "nombreDependencia");
     }
     const nombre = clave(dependencia.nombre);

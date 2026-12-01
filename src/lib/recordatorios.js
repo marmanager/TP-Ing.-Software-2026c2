@@ -602,8 +602,6 @@ export function porQueNoVolver(motivo, opciones) {
   return CODIGOS_NO_VOLVER.includes(motivo) ? t(`recordatorios.volver.porQue.${motivo}`) : t("recordatorios.volver.noSale");
 }
 
-// Lo mismo, en castellano y por código, como siempre estuvo.
-export const POR_QUE_NO_VOLVER = Object.fromEntries(CODIGOS_NO_VOLVER.map((c) => [c, porQueNoVolver(c)]));
 
 // El día en que sale el aviso de una fecha, con la anticipación guardada.
 // null si el plazo no es un número de días.
@@ -720,7 +718,6 @@ export function porQueNoPresupuesto(motivo, opciones) {
   return CODIGOS_NO_PRESUPUESTO.includes(motivo) ? t(`recordatorios.presupuesto.porQue.${motivo}`) : t("recordatorios.presupuesto.noSale");
 }
 
-export const POR_QUE_NO_PRESUPUESTO = Object.fromEntries(CODIGOS_NO_PRESUPUESTO.map((c) => [c, porQueNoPresupuesto(c)]));
 
 // Lo que /aprobar dice del aviso de un caso: { estado, frase } (y
 // "motivo" si no sale), o null si no hay nada que decir. Con la baja,

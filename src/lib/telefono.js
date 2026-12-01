@@ -105,10 +105,13 @@ export function chipDelPais(codigo) {
   return `${p.bandera} +${p.prefijo}${p.celular ? ` ${p.celular}` : ""}`;
 }
 
+// El chip sin la bandera: "+54 9".
+const prefijoVisible = (codigo) => chipDelPais(codigo).split(" ").slice(1).join(" ");
+
 // Cómo se nombra cada opción para quien no ve la bandera: "Argentina, +54 9".
 export const nombreDelPais = (codigo, t = tCastellano) => {
   const p = paisPorCodigo(codigo) ?? POR_DEFECTO;
-  return `${nombreDe(p, t)}, ${chipDelPais(p.codigo).split(" ").slice(1).join(" ")}`;
+  return `${nombreDe(p, t)}, ${prefijoVisible(p.codigo)}`;
 };
 
 // Lo que se lee debajo de la etiqueta antes de escribir nada, y que cambia
@@ -245,7 +248,7 @@ function separarDelGuardado(guardado) {
 export function telefonoLegible(guardado) {
   const separado = separarDelGuardado(guardado);
   if (!separado) return String(guardado ?? "").trim();
-  return `${chipDelPais(separado.pais).split(" ").slice(1).join(" ")} ${separado.numero}`;
+  return `${prefijoVisible(separado.pais)} ${separado.numero}`;
 }
 
 // Para un link tel: el número entero con su +, o el de antes como está.
@@ -264,5 +267,3 @@ export function telefonoIncompleto(cliente) {
 
 export const fraseTelefonoIncompleto = (t = tCastellano) => t("ui.telefono.incompleto");
 
-// La misma frase en castellano, para quien todavía no pasa su `t`.
-export const FRASE_TELEFONO_INCOMPLETO = fraseTelefonoIncompleto();

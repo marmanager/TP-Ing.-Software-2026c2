@@ -9,6 +9,7 @@
 // un mes cualquiera en vez de sólo los que tienen lugar.
 
 import { tCastellano } from "./idioma.js";
+import { mayuscula } from "./presets.js";
 
 // Los nombres de los meses y de los días vivían sueltos adentro de la
 // pantalla de pedir turno. Ahora los usan dos pantallas, así que viven acá.
@@ -18,11 +19,9 @@ import { tCastellano } from "./idioma.js";
 export const mesLargo = (mes, locale = "es-AR") =>
   new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, mes, 1)));
 
-export const capitalizar = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
-
 // diaJs es el de getDay(): 0 domingo. El 7 de enero de 2024 fue domingo.
 export const nombreDelDia = (diaJs, locale = "es-AR") =>
-  capitalizar(
+  mayuscula(
     new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
       new Date(Date.UTC(2024, 0, 7 + diaJs))
     )
@@ -32,7 +31,7 @@ export const nombreDelDia = (diaJs, locale = "es-AR") =>
 export const cortoDelDia = (diaJs, locale = "es-AR") => nombreDelDia(diaJs, locale).slice(0, 3);
 
 // "Ene", "Sep" / "Jan", "Sep": las tres primeras letras del nombre largo.
-export const mesCorto = (mes, locale = "es-AR") => capitalizar(mesLargo(mes, locale).slice(0, 3));
+export const mesCorto = (mes, locale = "es-AR") => mayuscula(mesLargo(mes, locale).slice(0, 3));
 
 // Lunes a domingo: "Lun" ... "Dom" / "Mon" ... "Sun".
 export const diasDeLaSemana = (locale = "es-AR") => [1, 2, 3, 4, 5, 6, 0].map((d) => cortoDelDia(d, locale));
