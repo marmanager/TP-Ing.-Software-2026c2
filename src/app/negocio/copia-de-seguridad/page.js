@@ -9,7 +9,6 @@
 // pide confirmar ahí mismo diciendo qué se pierde y qué no cambia.
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useDatos } from "@/lib/datos";
 import { useAuth } from "@/lib/auth";
 import { useTitulo } from "@/lib/useTitulo";
@@ -17,8 +16,7 @@ import { puede, quienPuede } from "@/lib/permisos";
 import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import { cuando } from "@/lib/fechas";
-import Icono from "@/componentes/Icono";
-import { Boton, Cargando, ErrorGeneral, Interruptor, Tarjeta, TituloPantalla, TituloSeccion, Vacio, claseDeEntrada } from "@/componentes/ui";
+import { Boton, Cargando, ErrorGeneral, Interruptor, Tarjeta, TituloPantalla, TituloSeccion, Vacio, claseDeEntrada, Volver } from "@/componentes/ui";
 
 const HORAS = Array.from({ length: 24 }, (_, h) => h);
 
@@ -62,10 +60,7 @@ export default function CopiaDeSeguridad() {
   }, [negocioId, permitido, intento]);
 
   const volver = (
-    <Link href="/negocio" className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul">
-      <Icono nombre="volver" />
-      {t("negocio.copias.volver")}
-    </Link>
+    <Volver href="/negocio">{t("negocio.copias.volver")}</Volver>
   );
 
   if (cargando) return <Cargando />;

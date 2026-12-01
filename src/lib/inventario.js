@@ -277,6 +277,13 @@ export function presentacion({ unidad, por_caja }, cantidad = 0, t = tCastellano
   return unidad;
 }
 
+// "Marca · modelo", sin lo que no se cargó.
+export const detalleDe = ({ marca, modelo }) => [marca, modelo].filter(Boolean).join(" · ");
+
+// Lo que está en stock y ya llegó al mínimo (justo en el mínimo cuenta).
+export const bajoMinimo = (insumos = []) =>
+  insumos.filter((i) => i.estado === "en_stock" && i.cantidad <= i.minimo);
+
 // Cuántas unidades hay en total, si viene en caja. Nulo si viene suelto: ahí
 // el número de al lado ya es el total.
 export const enTotal = ({ unidad, por_caja, cantidad }) =>

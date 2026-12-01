@@ -29,7 +29,9 @@ import {
   categoriaExistente,
   categoriasDisponibles,
   claveDeCategoria,
+  bajoMinimo,
   cuantosFiltros,
+  detalleDe,
   enTotal,
   filtrarProductos,
   filtrosDisponibles,
@@ -46,12 +48,9 @@ import Pestanas from "@/componentes/Pestanas";
 import {
   CamposDeProducto,
   EdicionDeProducto,
-  PILDORA,
-  PILDORA_NO,
-  PILDORA_SI,
   PRODUCTO_VACIO,
 } from "@/componentes/Producto";
-import { Boton, Cargando, Tarjeta, TituloSeccion, Vacio } from "@/componentes/ui";
+import { Boton, Cargando, Tarjeta, TituloSeccion, Vacio, ConIcono, Opcion } from "@/componentes/ui";
 
 export default function Inventario() {
   const datos = useDatos();
@@ -81,7 +80,7 @@ export default function Inventario() {
   const rubro = negocio?.rubro;
   const { articulo } = vocabulario(rubro, idioma);
   const enStock = insumos.filter((i) => i.estado === "en_stock");
-  const bajos = enStock.filter((i) => i.cantidad <= i.minimo);
+  const bajos = bajoMinimo(insumos);
 
   // Los filtros salen de lo que tienen cargado los productos, y de lo elegido
   // se queda sólo lo que todavía existe (lib/inventario.js).
@@ -169,16 +168,10 @@ export default function Inventario() {
               ["productos", mayuscula(articulo.palabra(2)), "cajas"],
               ["categorias", t("inventario.vistaCategorias"), "secciones"],
             ].map(([clave, palabra, icono]) => (
-              <button
-                key={clave}
-                type="button"
-                aria-pressed={vista === clave}
-                onClick={() => setVista(clave)}
-                className={`${PILDORA} ${vista === clave ? PILDORA_SI : PILDORA_NO}`}
-              >
+              <Opcion key={clave} forma="pastilla" marcada={vista === clave} onClick={() => setVista(clave)}>
                 <Icono nombre={icono} className="size-5" />
                 {palabra}
-              </button>
+              </Opcion>
             ))}
           </div>
 
@@ -196,18 +189,19 @@ export default function Inventario() {
                   alCambiar={setBusquedaProductos}
                 />
                 {grupos.length > 0 && (
-                  <button
-                    type="button"
+                  <Opcion
+                    forma="pastilla"
+                    marcada={filtrosAbiertos || nFiltros > 0}
+                    aria-pressed={undefined}
                     aria-expanded={filtrosAbiertos}
                     aria-controls="panel-filtros"
                     onClick={() => setFiltrosAbiertos((v) => !v)}
-                    className={`${PILDORA} ${filtrosAbiertos || nFiltros > 0 ? PILDORA_SI : PILDORA_NO}`}
                   >
                     {/* La palabra a la izquierda y el ícono a la derecha, como
                         se ve este botón en cualquier lado. */}
                     {t("inventario.filtros")}{nFiltros > 0 && ` · ${nFiltros}`}
                     <Icono nombre="filtro" className="size-5" />
-                  </button>
+                  </Opcion>
                 )}
               </div>
 
@@ -233,17 +227,16 @@ export default function Inventario() {
                         {g.opciones.map((o) => {
                           const elegido = activos[g.clave]?.includes(o.valor) ?? false;
                           return (
-                            <button
+                            <Opcion
                               key={o.valor}
-                              type="button"
-                              aria-pressed={elegido}
+                              forma="pastilla"
+                              marcada={elegido}
                               onClick={() => setElegidos((e) => alternarFiltro(e, g.clave, o.valor))}
-                              className={`${PILDORA} ${elegido ? PILDORA_SI : PILDORA_NO}`}
                             >
                               {elegido && <Icono nombre="check" className="size-5" />}
                               {o.etiqueta}
                               <span className="font-normal text-tinta-suave">{o.cuantos}</span>
-                            </button>
+                            </Opcion>
                           );
                         })}
                       </div>
@@ -425,15 +418,12 @@ function AltaDeProducto({ alCerrar }) {
       {/* Dos iguales no son dos filas: se suman. Se avisa acá, antes de
           tocar Guardar, y el botón dice lo que va a pasar. */}
       {igual && (
-        <p className="mb-6 flex items-start gap-2 rounded-campo bg-azul-claro p-3 font-bold text-azul">
-          <Icono nombre="cajas" className="mt-0.5 size-5 shrink-0" />
-          <span>
+        <ConIcono icono="cajas" className="mb-6 gap-2 rounded-campo bg-azul-claro p-3 font-bold text-azul">
             {t(`inventario.alta.yaLoTenes.${articulo.segun("m", "f")}`, {
               n: igual.cantidad,
               presentacion: presentacion(igual, igual.cantidad, t),
             })}
-          </span>
-        </p>
+          </ConIcono>
       )}
 
       {/* Guardar y cancelar juntos, al pie. Cancelar va en rojo con el tacho
@@ -552,15 +542,12 @@ function EdicionDeCategorias({ alCerrar }) {
       {aviso && <p className="mb-4 font-bold text-azul">{t("inventario.categorias.yaEstaba", aviso)}</p>}
 
       {quedanSin > 0 && (
-        <p className="mb-6 flex items-start gap-2 rounded-campo bg-azul-claro p-3 font-bold text-azul">
-          <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-          <span>
+        <ConIcono icono="alerta" className="mb-6 gap-2 rounded-campo bg-azul-claro p-3 font-bold text-azul">
             {t("inventario.categorias.quedanSin", {
               cuantos: articulo.cuantos(quedanSin),
               sinCategoria: t("inventario.sinCategoria"),
             })}
-          </span>
-        </p>
+          </ConIcono>
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -604,7 +591,7 @@ function FilaDeStock({ insumo: i, conCategoria, puedeCargar, conEnCamino }) {
 
   const bajo = i.cantidad <= i.minimo;
   const total = enTotal(i);
-  const detalle = [i.marca, i.modelo].filter(Boolean).join(" · ");
+  const detalle = detalleDe(i);
 
   return (
     <li className="flex flex-col gap-3 border-b border-borde p-4 last:border-b-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">

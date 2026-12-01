@@ -31,11 +31,6 @@ import {
 import Icono from "./Icono";
 import { Boton, Campo, ConIcono, Opcion } from "./ui";
 
-export const PILDORA =
-  "flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 px-4 text-etiqueta";
-export const PILDORA_SI = "border-azul bg-azul-claro font-bold text-azul";
-export const PILDORA_NO = "border-borde bg-tarjeta text-tinta-media hover:bg-superficie";
-
 export const PRODUCTO_VACIO = {
   nombre: "",
   marca: "",

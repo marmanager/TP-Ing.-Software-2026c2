@@ -16,7 +16,6 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { useDatos } from "@/lib/datos";
 import { useTitulo } from "@/lib/useTitulo";
 import { useIdioma } from "@/lib/useIdioma";
@@ -32,7 +31,7 @@ import {
 } from "@/lib/validaciones";
 import { paisInicial, telefonoLegible } from "@/lib/telefono";
 import { horaYMinutos } from "@/lib/fechas";
-import { Boton, BotonPrincipalFijo, Campo, Cargando, MarcaFalta } from "@/componentes/ui";
+import { Boton, BotonPrincipalFijo, Campo, Cargando, MarcaFalta, Volver } from "@/componentes/ui";
 import Icono from "@/componentes/Icono";
 import CampoTelefono, { useTelefono } from "@/componentes/CampoTelefono";
 import CampoMail, { useMail } from "@/componentes/CampoMail";
@@ -191,18 +190,16 @@ function Formulario() {
       {/* Salir con algo escrito pregunta antes. El enlace está arriba de
           todo, donde el pulgar llega primero, y tocarlo sin querer con el
           cliente enfrente obligaba a empezar de nuevo (auditoría, H5). */}
-      <Link
+      <Volver
         href="/casos"
         onClick={(e) => {
           if (!hayAlgoEscrito) return;
           e.preventDefault();
           setSaliendo(true);
         }}
-        className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul"
       >
-        <Icono nombre="volver" />
         {t("casos.volver")}
-      </Link>
+      </Volver>
 
       {saliendo && (
         <div role="alertdialog" aria-labelledby="salir-titulo" className="mb-6 rounded-tarjeta bg-superficie p-4">

@@ -48,6 +48,8 @@ import {
   Interruptor,
   Tarjeta,
   TituloPantalla,
+  Volver,
+  ConIcono,
 } from "@/componentes/ui";
 
 export default function Recordatorio() {
@@ -90,10 +92,7 @@ export default function Recordatorio() {
   }, [negocioId, tipo, valido, intento]);
 
   const volver = (
-    <Link href="/negocio/recordatorios" className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul">
-      <Icono nombre="volver" />
-      {t("negocio.recordatorios.volver")}
-    </Link>
+    <Volver href="/negocio/recordatorios">{t("negocio.recordatorios.volver")}</Volver>
   );
 
   const conAgenda = estaPrendido("agenda", negocio?.modulos_activos ?? []);
@@ -186,10 +185,7 @@ export default function Recordatorio() {
         <Tarjeta className="mb-8">
           {faltan && (
             <div data-faltan-datos className="mb-6 rounded-campo border-2 border-espera bg-espera-fondo p-4">
-              <p className="flex items-start gap-2 font-bold text-espera">
-                <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-                <span>{faltan}</span>
-              </p>
+              <ConIcono icono="alerta" className="gap-2 font-bold text-espera">{faltan}</ConIcono>
               <Link href="/negocio" className="mt-2 inline-flex min-h-12 items-center gap-2 font-bold text-azul">
                 {t("recordatorios.plantillas.completar")}
                 <Icono nombre="flecha-der" className="size-5" />
@@ -224,10 +220,7 @@ export default function Recordatorio() {
                 onChange={(e) => cambiar({ plazo: e.target.value })}
               />
               {tipo === "turno" && plazoValido && Number(borrador.plazo) < 24 && (
-                <p data-mail-con-un-dia className="-mt-3 mb-6 flex max-w-[65ch] items-start gap-2 text-etiqueta text-tinta-media">
-                  <Icono nombre="sobre" className="mt-0.5 size-5 shrink-0" />
-                  <span>{t("negocio.recordatorios.mailConUnDia")}</span>
-                </p>
+                <ConIcono icono="sobre" data-mail-con-un-dia className="-mt-3 mb-6 max-w-[65ch] gap-2 text-etiqueta text-tinta-media">{t("negocio.recordatorios.mailConUnDia")}</ConIcono>
               )}
               {versiones.length > 0 && (
                 <fieldset className="mb-6" data-versiones>

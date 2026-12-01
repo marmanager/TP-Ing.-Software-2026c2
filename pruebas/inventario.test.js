@@ -12,9 +12,11 @@ import { test } from "@jest/globals";
 import assert from "node:assert/strict";
 import {
   SIN_CATEGORIA,
+  bajoMinimo,
   buscarIgual,
   categoriaExistente,
   categoriasDisponibles,
+  detalleDe,
   enTotal,
   formDeProducto,
   igualAlEditar,
@@ -483,4 +485,25 @@ test("por qué no se puede guardar un producto todavía", () => {
   assert.equal(motivoDelProducto({ ...bien, cantidad: "-5" }), "la cantidad no puede ser negativa");
   assert.equal(motivoDelProducto({ ...bien, cantidad: "0" }, { desdeUno: true }), "la cantidad va en números, desde 1");
   assert.equal(motivoDelProducto({ ...bien, cantidad: "2.5" }, { desdeUno: true }), "la cantidad va en números, desde 1");
+});
+
+
+// ---------- detalleDe y bajoMinimo ----------
+
+test("detalleDe junta marca y modelo con ' · ' y se saltea lo que falta", () => {
+  assert.equal(detalleDe({ marca: "NGK", modelo: "BKR6E" }), "NGK · BKR6E");
+  assert.equal(detalleDe({ marca: "NGK", modelo: "" }), "NGK");
+  assert.equal(detalleDe({ marca: null, modelo: "BKR6E" }), "BKR6E");
+  assert.equal(detalleDe({}), "");
+});
+
+test("bajoMinimo: lo que está en stock y llegó al mínimo, justo en el mínimo incluido", () => {
+  const insumos = [
+    { id: 1, estado: "en_stock", cantidad: 5, minimo: 5 },
+    { id: 2, estado: "en_stock", cantidad: 6, minimo: 5 },
+    { id: 3, estado: "en_stock", cantidad: 0, minimo: 2 },
+    { id: 4, estado: "en_camino", cantidad: 1, minimo: 9 },
+  ];
+  assert.deepEqual(bajoMinimo(insumos).map((i) => i.id), [1, 3]);
+  assert.deepEqual(bajoMinimo([]), []);
 });

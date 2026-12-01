@@ -25,7 +25,7 @@ import { textoDeError } from "@/lib/idioma";
 import { estaPrendido } from "@/lib/modulos";
 import { filasDeRecordatorios } from "@/lib/recordatorios";
 import Icono from "@/componentes/Icono";
-import { Boton, Cargando, ErrorGeneral, Tarjeta, TituloPantalla } from "@/componentes/ui";
+import { Boton, Cargando, ErrorGeneral, Tarjeta, TituloPantalla, Volver } from "@/componentes/ui";
 
 export default function Recordatorios() {
   const datos = useDatos();
@@ -60,10 +60,7 @@ export default function Recordatorios() {
   const conAgenda = estaPrendido("agenda", negocio?.modulos_activos ?? []);
 
   const volver = (
-    <Link href="/negocio" className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul">
-      <Icono nombre="volver" />
-      {t("negocio.volver")}
-    </Link>
+    <Volver href="/negocio">{t("negocio.volver")}</Volver>
   );
 
   if (!configuracion) {

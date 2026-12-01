@@ -10,7 +10,6 @@ import { Boton, Tarjeta, TituloPantalla } from "@/componentes/ui";
 
 const PINCELES = ["lapiz", "pincel", "borrador"];
 const FORMAS = ["linea", "flecha", "rectangulo", "circulo"];
-const LIBRES = ["lapiz", "pincel", "borrador"];
 const ALTO = 560;
 
 export default function Lienzo() {
@@ -64,7 +63,7 @@ export default function Lienzo() {
     c.globalAlpha = herramienta === "pincel" ? 0.5 : 1;
   };
 
-  const libre = LIBRES.includes(herramienta);
+  const libre = PINCELES.includes(herramienta);
 
   const dibujarForma = (a, b) => {
     const c = ctx();

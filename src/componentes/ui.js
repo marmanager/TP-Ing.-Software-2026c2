@@ -10,6 +10,7 @@
 // - El error va debajo del campo, con ícono, texto rojo y un ejemplo correcto.
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import Icono from "./Icono";
 import { useIdioma } from "@/lib/useIdioma";
 
@@ -417,6 +418,17 @@ export function Opcion({ marcada, forma = "campo", tilde, children, ...props }) 
       {tilde && marcada && <Icono nombre="listo" className="size-5" />}
       {children}
     </button>
+  );
+}
+
+// El link de arriba de cada pantalla que lleva a la anterior. El texto va de
+// hijo; el href y lo demás (data-testid) pasan de largo.
+export function Volver({ children, ...props }) {
+  return (
+    <Link {...props} className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul">
+      <Icono nombre="volver" />
+      {children}
+    </Link>
   );
 }
 
