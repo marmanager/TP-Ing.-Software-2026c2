@@ -1,5 +1,5 @@
 import { $, $$, browser, expect } from "@wdio/globals";
-import { entrar, noVerTexto, reemplazarTexto, tid, verTexto } from "./ayudas.js";
+import { cargarLaDireccion, entrar, guardarLosHorariosDeFabrica, noVerTexto, reemplazarTexto, tid, verTexto } from "./ayudas.js";
 
 // R-8b · Mostrar la baja de avisos y poder revertirla (módulo Recordatorios).
 //
@@ -38,9 +38,11 @@ async function ponerValor(selector, valor) {
 }
 
 async function prenderLaAgendaYElRecordatorio() {
+  await cargarLaDireccion();
   await browser.url("/negocio/modulos");
   await tid("modulo-alternar-agenda").click();
   await expect(tid("modulo-alternar-agenda")).toHaveAttribute("aria-checked", "true");
+  await guardarLosHorariosDeFabrica();
   await browser.url("/negocio/recordatorios/turno");
   await tid("recordatorio-turno-interruptor").click();
   await reemplazarTexto("#turno-plazo", "24");
@@ -66,7 +68,7 @@ describe("Historia: el cliente pidió no recibir avisos", () => {
     const baja = $("[data-baja-de-avisos]");
     await expect(baja).toHaveText(expect.stringContaining("Pidió no recibir mensajes automáticos el "));
     await expect(baja).toHaveText(
-      expect.stringContaining("No le van a llegar los recordatorios de sus turnos ni los mensajes de seguimiento por WhatsApp.")
+      expect.stringContaining("No le van a llegar los recordatorios de sus turnos ni ningún otro aviso automático, ni por WhatsApp ni por mail.")
     );
     await expect(baja.$(".text-rojo")).not.toExist();
 
