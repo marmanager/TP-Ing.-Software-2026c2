@@ -27,7 +27,7 @@ import BotonGoogle, { SeparadorO } from "@/componentes/BotonGoogle";
 
 export default function CrearCuenta() {
   const router = useRouter();
-  const { crearCuenta, hayGoogle } = useAuth();
+  const { crearCuenta, hayApi } = useAuth();
   const { t } = useIdioma();
   useTitulo(t("acceso.crearCuenta.titulo"));
 
@@ -99,7 +99,7 @@ export default function CrearCuenta() {
       <Tarjeta>
         {/* Con Google no hace falta nada de lo de abajo: el nombre y el mail
             salen de la cuenta de Google, y no hay contraseña que inventar. */}
-        {hayGoogle && (
+        {hayApi && (
           <>
             <BotonGoogle>{t("acceso.crearCuenta.conGoogle")}</BotonGoogle>
             <SeparadorO />

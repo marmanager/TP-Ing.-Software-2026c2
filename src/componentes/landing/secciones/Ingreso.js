@@ -5,8 +5,7 @@ import { entrarALanding, pedirCodigoDeLanding } from "@/lib/datos";
 import { comoSeIdentifica } from "@/lib/presets";
 import { textoDeError } from "@/lib/idioma";
 import { useIdioma } from "@/lib/useIdioma";
-import Icono from "@/componentes/Icono";
-import { Boton, Campo, ErrorGeneral } from "@/componentes/ui";
+import { Boton, Campo, ErrorGeneral, ConIcono } from "@/componentes/ui";
 
 // Entrar a la landing para ver lo suyo, sin cuenta ni contraseña
 // (docs/landing-por-negocio.md, "Cómo se reconoce al cliente"). En dos pasos:
@@ -83,10 +82,7 @@ export default function Ingreso({ codigo, negocio, boton, aviso, principal, alEn
   }
 
   const avisoVencida = aviso && (
-    <p role="status" className="mb-4 flex items-start gap-2 rounded-campo bg-espera-fondo p-4 font-bold text-espera">
-      <Icono nombre="reloj" className="mt-0.5 size-5 shrink-0" />
-      <span>{textoDeError(t, aviso)}</span>
-    </p>
+    <ConIcono icono="reloj" role="status" className="mb-4 gap-2 rounded-campo bg-espera-fondo p-4 font-bold text-espera">{textoDeError(t, aviso)}</ConIcono>
   );
 
   if (enviadoA) {

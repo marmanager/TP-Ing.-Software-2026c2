@@ -42,11 +42,11 @@ import { hijosActivos } from "@/lib/modulos";
 import { inventarioDeSedes, pedidosDeOtrasSedes } from "@/lib/sedes";
 import { mayuscula, vocabulario } from "@/lib/presets";
 import { casoEnFrase, lineaDelCaso, subtituloDelCaso, tituloDelCaso } from "@/lib/nombres";
-import { buscarIgual, formDeProducto, limpiarProducto, motivoDelProducto, presentacion } from "@/lib/inventario";
+import { buscarIgual, detalleDe, formDeProducto, limpiarProducto, motivoDelProducto, presentacion } from "@/lib/inventario";
 import Icono from "@/componentes/Icono";
 import Pestanas from "@/componentes/Pestanas";
 import { CamposDeProducto, EdicionDeProducto, PRODUCTO_VACIO } from "@/componentes/Producto";
-import { Boton, Campo, Cargando, ErrorGeneral, Tarjeta, TituloSeccion, Vacio } from "@/componentes/ui";
+import { Boton, Campo, Cargando, ErrorGeneral, Tarjeta, TituloSeccion, Vacio, ConIcono } from "@/componentes/ui";
 
 // Sin caso elegido, el pedido es para reponer el stock.
 const PARA_EL_STOCK = "";
@@ -343,15 +343,12 @@ function FormularioDePedido({ inicial, casoInicial, alCerrar }) {
       />
 
       {igual && (
-        <p className="mb-6 flex items-start gap-2 rounded-campo bg-azul-claro p-3 font-bold text-azul">
-          <Icono nombre="cajas" className="mt-0.5 size-5 shrink-0" />
-          <span>
+        <ConIcono icono="cajas" className="mb-6 gap-2 rounded-campo bg-azul-claro p-3 font-bold text-azul">
             {t("inventario.enCamino.yaTenesEnStock", {
               n: igual.cantidad,
               presentacion: presentacion(igual, igual.cantidad, t),
             })}
-          </span>
-        </p>
+          </ConIcono>
       )}
 
       <Campo
@@ -398,7 +395,7 @@ function FormularioDePedido({ inicial, casoInicial, alCerrar }) {
 function FilaDePedido({ insumo: i, sede, caso, cliente, puedeCargar, alLlegar }) {
   const [editando, setEditando] = useState(false);
   const { t } = useIdioma();
-  const detalle = [i.marca, i.modelo].filter(Boolean).join(" · ");
+  const detalle = detalleDe(i);
 
   return (
     <li>

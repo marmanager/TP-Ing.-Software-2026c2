@@ -1,6 +1,8 @@
 export default {
   testEnvironment: "node",
   testMatch: ["<rootDir>/pruebas/**/*.test.js"],
+  // Los de componentes llevan JSX: van con jest.componentes.config.js.
+  testPathIgnorePatterns: ["/node_modules/", "<rootDir>/pruebas/componentes/"],
   transform: {},
   collectCoverageFrom: [
     "src/lib/**/*.js",

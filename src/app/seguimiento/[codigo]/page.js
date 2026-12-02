@@ -26,7 +26,6 @@
 // nada: lo que llega es lo que se puede mostrar.
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { buscarSeguimiento, responderDesdeElLink } from "@/lib/datos";
 import { ESTADOS, pesos } from "@/lib/estados";
@@ -54,7 +53,7 @@ import { telefonoLegible } from "@/lib/telefono";
 import Icono from "@/componentes/Icono";
 import SelectorIdioma from "@/componentes/SelectorIdioma";
 import Lienzo from "@/componentes/landing/Lienzo";
-import { Boton, Cargando } from "@/componentes/ui";
+import { Boton, Cargando, Volver, ConIcono } from "@/componentes/ui";
 
 export default function Seguimiento() {
   const { codigo } = useParams();
@@ -400,13 +399,7 @@ export default function Seguimiento() {
       )}
 
       {problema && (
-        <p
-          role="alert"
-          className="mt-4 flex items-start gap-2 rounded-campo bg-espera-fondo p-4 font-bold text-espera"
-        >
-          <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-          <span>{textoDeError(t, problema)}</span>
-        </p>
+        <ConIcono icono="alerta" grande role="alert" className="mt-4 gap-2 rounded-campo bg-espera-fondo p-4 font-bold text-espera">{textoDeError(t, problema)}</ConIcono>
       )}
 
       {/* Lo que espera su respuesta, arriba de todo lo demás: es lo único de
@@ -744,14 +737,11 @@ function SeccionPago({ pago, completado, principal }) {
       <h2 className="mt-10 mb-3 text-seccion">{t("seguimiento.pago.titulo")}</h2>
       <div className="rounded-tarjeta border border-borde bg-tarjeta p-5 sm:p-6">
         {todoPago ? (
-          <p className="flex items-start gap-2 font-bold text-completo">
-            <Icono nombre="listo" className="mt-0.5 size-6 shrink-0" />
-            <span>
+          <ConIcono icono="listo" grande className="gap-2 font-bold text-completo">
               {pago.pagado > 0
                 ? t("seguimiento.pago.todoPagoConMonto", { monto: pesos(pago.pagado, locale) })
                 : t("seguimiento.pago.todoPago")}
-            </span>
-          </p>
+            </ConIcono>
         ) : (
           <>
             {pago.pagado > 0 && (
@@ -840,14 +830,7 @@ function Marco({ negocio, landing, landingCodigo, children }) {
       </header>
       <main className="mx-auto w-full max-w-[640px] px-4 py-6 sm:py-8">
         {landingCodigo && (
-          <Link
-            href={`/n/${landingCodigo}`}
-            data-testid="seguimiento-volver-landing"
-            className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul"
-          >
-            <Icono nombre="volver" />
-            {t("seguimiento.volverA", { negocio })}
-          </Link>
+          <Volver href={`/n/${landingCodigo}`} data-testid="seguimiento-volver-landing">{t("seguimiento.volverA", { negocio })}</Volver>
         )}
         {children}
         <div className="mt-4">

@@ -8,8 +8,8 @@ import {
   ICONOS_DE_ESTADO,
   configuracionEstadosValida,
   configuracionInicialEstados,
-  presentacionEstado,
 } from "@/lib/presentacion-estados";
+import ChipEstado from "./ChipEstado";
 import Icono from "./Icono";
 import { Boton, Campo, Tarjeta } from "./ui";
 
@@ -118,7 +118,6 @@ export default function ConfiguracionEstados({ puedeConfigurar }) {
       )}
       <ul className="mb-12 overflow-hidden rounded-tarjeta border border-borde bg-tarjeta">
         {ORDEN_ESTADOS.map((estado) => {
-          const e = presentacionEstado(negocio, estado, idioma);
           return (
             // En celular el estado arriba y lo que significa debajo, a todo el
             // ancho: al lado del estado (con el texto en flex-1) quedaba una
@@ -128,10 +127,7 @@ export default function ConfiguracionEstados({ puedeConfigurar }) {
               key={estado}
               className="flex flex-col items-start gap-2 border-b border-borde p-4 last:border-b-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
             >
-              <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-etiqueta ${e.fondo} ${e.texto}`}>
-                <Icono nombre={e.icono} className="size-5" />
-                {e.nombre}
-              </span>
+              <ChipEstado estado={estado} />
               <p className="min-w-0 text-tinta-media sm:flex-1">{significadoDeEstado(estado, t)}</p>
             </li>
           );

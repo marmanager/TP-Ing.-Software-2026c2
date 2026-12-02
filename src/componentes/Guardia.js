@@ -59,34 +59,21 @@ const RUTA_PRUEBA = "/prueba";
 // negocio, o con negocio. La pantalla explica qué pasa en cada caso.
 const esInvitacion = (ruta) => ruta.startsWith("/unirme");
 
-// "/seguimiento/<código>" es la pantalla que abre el cliente del negocio
-// desde un link de WhatsApp (SCRUM-68). No es una pantalla de entrada ni
-// lleva a ninguna: quien la abre no tiene cuenta, no la va a tener, y
-// pedirle que inicie sesión sería volver al teléfono que no para de sonar.
-//
-// Se va antes que todo lo demás, incluso antes de esperar a que resuelva la
-// sesión: la pantalla no necesita nada de acá y mostrarle un "cargando" a
-// quien viene de afuera es hacerlo esperar por algo que no le importa.
-const esSeguimiento = (ruta) => ruta.startsWith("/seguimiento");
-
-// "/turnos/<código>" es la otra pantalla pública: la agenda del negocio, para
-// que un cliente pida turno solo (024). Mismas reglas que la de seguimiento,
-// y por el mismo motivo: quien la abre no tiene cuenta y no la va a tener.
-const esAgendaPublica = (ruta) => ruta.startsWith("/turnos");
-
-// "/n/<código>" es la landing del negocio (docs/landing-por-negocio.md): lo
-// que ve un cliente desde el Instagram del negocio. Mismas reglas que las dos
-// anteriores. Con la barra: "/n" a secas agarraría también "/negocio",
-// "/negocios" y "/nueva-contrasena", y el sistema se quedaría sin navegación.
-const esLanding = (ruta) => ruta.startsWith("/n/");
-
-// "/baja/<token>" es el link de baja de los mails de aviso (083): lo abre el
-// cliente del negocio, sin cuenta. Mismas reglas que las anteriores.
-const esBaja = (ruta) => ruta.startsWith("/baja/");
-
-// "/turno/<token>" es para contestar el recordatorio del turno desde el mail
-// (085). Con la barra, para no confundirla con "/turnos/<código>".
-const esTurnoPorLink = (ruta) => ruta.startsWith("/turno/");
+// Las pantallas públicas: las abre un cliente del negocio desde un link, sin
+// cuenta ni intención de tenerla, y pedirle que inicie sesión sería volver al
+// teléfono que no para de sonar. Se van antes que todo lo demás, incluso antes
+// de esperar a que resuelva la sesión: no necesitan nada de acá, y mostrarle
+// un "cargando" a quien viene de afuera es hacerlo esperar por algo que no le
+// importa.
+//   /seguimiento/<código>  el seguimiento del caso, desde WhatsApp (SCRUM-68)
+//   /turnos/<código>       la agenda, para pedir turno solo (024)
+//   /n/<código>            la landing del negocio (docs/landing-por-negocio.md)
+//   /baja/<token>          la baja de los mails de aviso (083)
+//   /turno/<token>         contestar el recordatorio desde el mail (085)
+// Las tres últimas llevan la barra: "/n" a secas agarraría también
+// "/negocio", "/negocios" y "/nueva-contrasena", y "/turno" sería el principio
+// de "/turnos/<código>".
+const PUBLICAS = ["/seguimiento", "/turnos", "/n/", "/baja/", "/turno/"];
 
 // La pantalla de un módulo apagado se sigue pudiendo escribir en la barra de
 // direcciones: un favorito viejo, un link que alguien pasó, el módulo apagado
@@ -134,7 +121,7 @@ export default function Guardia({ children }) {
   // del sistema, para quien eligió seguirlo.
   useEffect(seguirAlSistema, []);
 
-  const publica = esSeguimiento(ruta) || esAgendaPublica(ruta) || esLanding(ruta) || esBaja(ruta) || esTurnoPorLink(ruta);
+  const publica = PUBLICAS.some((p) => ruta.startsWith(p));
   const hayEntrada = Boolean(sesion);
   const tieneNegocio = Boolean(usuario?.negocio_id);
   const enVista = Boolean(usuario?.vista_maestra_desde);

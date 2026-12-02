@@ -12,25 +12,29 @@ import { useIdioma } from "@/lib/useIdioma";
 import { telefonoLegible } from "@/lib/telefono";
 import { emailValido } from "@/lib/recordatorios";
 import Icono from "@/componentes/Icono";
-import { Boton, Campo } from "@/componentes/ui";
+import { Boton, Campo, ConIcono } from "@/componentes/ui";
+import { useMail } from "./CampoMail";
 
 export default function CanalDelCliente({ cliente, puedeCargar }) {
   const datos = useDatos();
   const { t } = useIdioma();
   const [corrigiendo, setCorrigiendo] = useState(false);
-  const [email, setEmail] = useState("");
-  const [tocado, setTocado] = useState(false);
+  const mail = useMail();
 
   const canal = cliente.canal === "email" ? "email" : "whatsapp";
   const conMail = emailValido(cliente.email);
-  const escrito = email.trim();
-  const errorEmail = tocado && escrito && !emailValido(escrito) ? t("clientes.ficha.mailNoSirve") : null;
+  const escrito = mail.valor.trim();
 
+  // "Le llega a" en un renglón y la dirección en el siguiente, entera: un
+  // mail largo partido en cualquier letra ("gmail.c / om") no se leía. Si no
+  // entra, termina en "…" y se lee completo arriba, en "Mail".
   const opciones = [
     { canal: "whatsapp", icono: "whatsapp", nombre: t("clientes.ficha.canalWhatsapp"),
-      destino: cliente.telefono ? t("clientes.ficha.canalAl", { destino: telefonoLegible(cliente.telefono) }) : t("clientes.ficha.sinTelefono") },
+      prefijo: t("clientes.ficha.canalLeLlegaAl"),
+      destino: cliente.telefono ? telefonoLegible(cliente.telefono) : null, falta: t("clientes.ficha.sinTelefono") },
     { canal: "email", icono: "sobre", nombre: t("clientes.ficha.canalMail"),
-      destino: conMail ? t("clientes.ficha.canalA", { destino: cliente.email }) : t("clientes.ficha.sinMail") },
+      prefijo: t("clientes.ficha.canalLeLlegaA"),
+      destino: conMail ? cliente.email : null, falta: t("clientes.ficha.sinMail") },
   ];
 
   return (
@@ -44,17 +48,17 @@ export default function CanalDelCliente({ cliente, puedeCargar }) {
             type="email"
             inputMode="email"
             autoComplete="off"
-            value={email}
-            error={errorEmail}
-            onChange={(e) => setEmail(e.target.value)}
-            onBlur={() => setTocado(true)}
+            value={mail.valor}
+            error={mail.tocado && mail.malo ? t("clientes.ficha.mailNoSirve") : null}
+            onChange={(e) => mail.setValor(e.target.value)}
+            onBlur={() => mail.setTocado(true)}
             autoFocus
           />
           <div className="flex flex-wrap gap-3">
             <Boton
               icono="check"
               data-testid="cliente-mail-guardar"
-              motivo={escrito && !emailValido(escrito) ? t("clientes.ficha.mailNoSirve") : null}
+              motivo={mail.malo ? t("clientes.ficha.mailNoSirve") : null}
               onClick={() => {
                 datos.corregirEmail(cliente.id, escrito || null);
                 datos.avisarExito(escrito
@@ -86,8 +90,8 @@ export default function CanalDelCliente({ cliente, puedeCargar }) {
               icono="nota"
               data-testid="cliente-mail-corregir"
               onClick={() => {
-                setEmail(cliente.email ?? "");
-                setTocado(!!cliente.email);
+                mail.setValor(cliente.email ?? "");
+                mail.setTocado(!!cliente.email);
                 setCorrigiendo(true);
               }}
             >
@@ -97,10 +101,10 @@ export default function CanalDelCliente({ cliente, puedeCargar }) {
         </div>
       )}
 
-      <fieldset className="mt-6 max-w-[65ch]" data-canal-del-cliente>
+      <fieldset className="mt-6 max-w-[760px]" data-canal-del-cliente>
         <legend className="font-bold text-cuerpo">{t("clientes.ficha.canal")}</legend>
         <p className="mt-1 text-etiqueta text-tinta-media">{t("clientes.ficha.canalAyuda")}</p>
-        <div className="mt-3 grid gap-3 @lg:grid-cols-2">
+        <div className="mt-3 grid gap-3 @lg:grid-cols-[repeat(2,minmax(0,1fr))]">
           {opciones.map((o) => {
             const elegida = canal === o.canal;
             return (
@@ -121,22 +125,26 @@ export default function CanalDelCliente({ cliente, puedeCargar }) {
                   }}
                   className="mt-1 size-5 shrink-0 accent-azul"
                 />
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2 font-bold">
                     <Icono nombre={o.icono} className="size-5" />
                     {o.nombre}
                   </span>
-                  <span className="mt-1 block text-etiqueta text-tinta-media [overflow-wrap:anywhere]">{o.destino}</span>
+                  {o.destino ? (
+                    <>
+                      <span className="mt-1 block text-etiqueta text-tinta-media">{o.prefijo}</span>
+                      <span className="block truncate text-etiqueta text-tinta" title={o.destino}>{o.destino}</span>
+                    </>
+                  ) : (
+                    <span className="mt-1 block text-etiqueta text-tinta-media">{o.falta}</span>
+                  )}
                 </span>
               </label>
             );
           })}
         </div>
         {canal === "email" && !conMail && (
-          <p data-canal-sin-mail className="mt-3 flex items-start gap-2 text-tinta-media">
-            <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-            <span>{t("clientes.ficha.canalSinMail")}</span>
-          </p>
+          <ConIcono icono="alerta" data-canal-sin-mail className="mt-3 gap-2 text-tinta-media">{t("clientes.ficha.canalSinMail")}</ConIcono>
         )}
       </fieldset>
     </>

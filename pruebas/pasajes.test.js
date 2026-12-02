@@ -1,30 +1,14 @@
-// Los pasajes de un estado a otro.
-//
-// Hasta ahora cada botón de "Cómo sigue" traía a mano su texto de historial.
-// Al pasar a un desplegable, cualquier estado puede ir a cualquier otro, así
-// que el texto tiene que salir de una tabla y no de un botón.
-//
-// Lo que se prueba acá es que esa tabla esté completa: si alguien suma un
-// estado sexto y se olvida del texto, el historial diría "undefined".
+// Los pasajes de un estado a otro: qué ofrece el desplegable del caso. El
+// texto que queda en el historial lo escribe la API.
 //
 // Correr con: npm test
 
 import { test } from "@jest/globals";
 import assert from "node:assert/strict";
 import {
-  AL_PASAR_A,
   estadosAElegir,
   ORDEN_ESTADOS,
 } from "../src/lib/estados.js";
-
-test("todos los estados saben qué escribir en el historial", () => {
-  for (const estado of ORDEN_ESTADOS) {
-    const dice = AL_PASAR_A[estado];
-    assert.ok(dice, `falta el texto de historial de "${estado}"`);
-    assert.ok(dice.titulo?.trim(), `"${estado}" no tiene título`);
-    assert.ok(dice.icono?.trim(), `"${estado}" no tiene ícono`);
-  }
-});
 
 // Entregar no es un pasaje más.
 //

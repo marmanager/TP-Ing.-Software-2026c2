@@ -4,7 +4,6 @@
 // que el rol propio no tiene se muestra apagado y dice por qué (cartilla:
 // un control apagado explica el motivo). La base vuelve a controlar todo (060).
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -24,7 +23,6 @@ import {
 } from "@/lib/permisos";
 import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
-import Icono from "@/componentes/Icono";
 import {
   Boton,
   BotonPrincipalFijo,
@@ -35,6 +33,7 @@ import {
   TituloPantalla,
   TituloSeccion,
   Vacio,
+  Volver,
 } from "@/componentes/ui";
 
 export default function EditarRol() {
@@ -72,7 +71,7 @@ export default function EditarRol() {
   if (!nuevo && !rol) {
     return (
       <>
-        <Volver />
+        <Volver href="/negocio/roles">{t("negocio.roles.volver")}</Volver>
         <Vacio icono="candado" titulo={t("negocio.roles.noExiste")}>
           {t("negocio.roles.noExisteTexto")}
         </Vacio>
@@ -116,7 +115,7 @@ export default function EditarRol() {
 
   return (
     <>
-      <Volver />
+      <Volver href="/negocio/roles">{t("negocio.roles.volver")}</Volver>
 
       <TituloPantalla apoyo={motivoGeneral ?? t("negocio.roles.apoyoDefecto")}>
         {nuevo ? t("negocio.roles.crear") : nombreDelRol(rol, t)}
@@ -211,15 +210,5 @@ export default function EditarRol() {
         </>
       )}
     </>
-  );
-}
-
-function Volver() {
-  const { t } = useIdioma();
-  return (
-    <Link href="/negocio/roles" className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul">
-      <Icono nombre="volver" />
-      {t("negocio.roles.volver")}
-    </Link>
   );
 }

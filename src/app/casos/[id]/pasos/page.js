@@ -41,6 +41,8 @@ import {
   Tarjeta,
   TituloSeccion,
   Vacio,
+  Volver,
+  ConIcono,
 } from "@/componentes/ui";
 
 // El texto de cada uno sale del diccionario (casos.pasos.dicho.<estado>).
@@ -181,13 +183,7 @@ export default function AprobarPasos() {
 
   return (
     <div className="mx-auto max-w-[560px]">
-      <Link
-        href={`/casos/${caso.id}`}
-        className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul"
-      >
-        <Icono nombre="volver" />
-        {t("casos.pasos.volverAlCaso")}
-      </Link>
+      <Volver href={`/casos/${caso.id}`}>{t("casos.pasos.volverAlCaso")}</Volver>
 
       <h1 className="text-ident">{tituloDelCaso(caso, t)}</h1>
       {subtituloDelCaso(caso, t) && (
@@ -227,12 +223,9 @@ export default function AprobarPasos() {
                 ampliar es escribir abajo y no se pisa nada sin querer. El
                 aviso está igual, porque guardar reemplaza. */}
             {caso.diagnostico && (
-              <p className="mb-2 flex items-start gap-2 rounded-campo bg-espera-fondo p-3 text-espera">
-                <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-                <span>
+              <ConIcono icono="alerta" className="mb-2 gap-2 rounded-campo bg-espera-fondo p-3 text-espera">
                   {t("casos.pasos.cambiandoDiag")}
-                </span>
-              </p>
+                </ConIcono>
             )}
             <textarea
               id="diagnostico"
@@ -458,16 +451,13 @@ export default function AprobarPasos() {
                               tocando el botón. Queda escrito como que lo
                               aprobó él, así que el aviso va antes y no
                               después. */}
-                          <p className="mt-3 flex items-start gap-2 rounded-campo bg-espera-fondo p-3 text-espera">
-                            <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-                            <span>
+                          <ConIcono icono="alerta" grande className="mt-3 gap-2 rounded-campo bg-espera-fondo p-3 text-espera">
                               <span className="font-bold">{t("casos.pasos.contestandoPor")}</span>{" "}
                               {t("casos.pasos.contestandoPorTexto", {
                                 nombre: cliente?.nombre?.split(" ")[0] ?? t("casos.comun.elCliente"),
                                 monto: pesos(paso.monto, locale),
                               })}
-                            </span>
-                          </p>
+                            </ConIcono>
                           <div className="mt-4 flex flex-wrap gap-3">
                             <Boton
                               variante="principal"
@@ -748,17 +738,11 @@ function MandarleElLink({ caso, cliente, datos, mensaje, origen, abierto, alAbri
             </a>
           </div>
 
-          <p className="mt-4 flex items-start gap-2 text-tinta-media">
-            <Icono
-              nombre={caso.seguimiento_visto_en ? "listo" : "reloj"}
-              className="mt-0.5 size-5 shrink-0"
-            />
-            <span>
-              {caso.seguimiento_visto_en
-                ? t("casos.pasos.loAbrioUltima", { cuando: cuantoHace(caso.seguimiento_visto_en, t) })
-                : t("casos.pasos.todaviaNoLoAbrio")}
-            </span>
-          </p>
+          <ConIcono icono={caso.seguimiento_visto_en ? "listo" : "reloj"} className="mt-4 gap-2 text-tinta-media">
+            {caso.seguimiento_visto_en
+              ? t("casos.pasos.loAbrioUltima", { cuando: cuantoHace(caso.seguimiento_visto_en, t) })
+              : t("casos.pasos.todaviaNoLoAbrio")}
+          </ConIcono>
 
           <p className="mt-4 font-bold">{t("casos.comun.esteEsElMensaje")}</p>
           <pre

@@ -17,7 +17,6 @@ import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import { conElementos } from "@/lib/conElementos";
 import {
-  AL_PASAR_A,
   ESTADOS,
   avanceDePasos,
   estaAbierto,
@@ -32,6 +31,7 @@ import { cadaCuantoVuelve, comoSeIdentifica, vocabulario } from "@/lib/presets";
 import {
   avisoAlAnotarVolver,
   avisoDeVolver,
+  avisosDelCliente,
   errorDeVolverEn,
   fechaSugerida,
   intervaloDeducido,
@@ -46,7 +46,7 @@ import SelectorEstado from "@/componentes/SelectorEstado";
 import SeguimientoWhatsApp from "@/componentes/SeguimientoWhatsApp";
 import CuandoVuelve from "@/componentes/CuandoVuelve";
 import ListaDeRespuestas from "@/componentes/ListaDeRespuestas";
-import { erroresSeguimiento, linkDelAvisoDeAvance, SEGUIMIENTO_VACIO, telefonoWhatsAppValido } from "@/lib/seguimiento-whatsapp";
+import { erroresSeguimiento, linkDelAvisoDeAvance, SEGUIMIENTO_VACIO } from "@/lib/seguimiento-whatsapp";
 import SeccionCobros, { ElegirMedio, fraseDeLaCuenta } from "@/componentes/Cobros";
 import { telefonoLegible, telefonoParaLlamar } from "@/lib/telefono";
 import Icono from "@/componentes/Icono";
@@ -58,6 +58,9 @@ import {
   Tarjeta,
   TituloSeccion,
   Vacio,
+  Volver,
+  ConIcono,
+  Opcion,
 } from "@/componentes/ui";
 
 const EVENTOS_A_LA_VISTA = 5;
@@ -182,7 +185,11 @@ export default function VerCaso() {
 
   const cliente = clientes.find((c) => c.id === caso.cliente_id);
   const nombreEstado = (estado) => presentacionEstado(negocio, estado, idioma).nombre;
-  const puedeNotificar = telefonoWhatsAppValido(cliente?.telefono);
+  // El aviso de avance sale por el canal del cliente (083): si es de mail,
+  // se ofrece por mail y hace falta el mail, no el teléfono.
+  const avisos = avisosDelCliente(cliente);
+  const porMail = avisos.canal === "email";
+  const puedeNotificar = avisos.puede;
   // Sin link, el aviso de avance sale sin él: se dice antes y se ofrece generarlo.
   const sinLinkEnElAviso = notificarCliente && puedeNotificar ? linkDelAvisoDeAvance({ caso, pasos }, t) : null;
   const errorSeguimientoEntrega = Object.values(erroresSeguimiento(seguimientoEntrega, t))[0];
@@ -297,10 +304,7 @@ export default function VerCaso() {
 
   return (
     <>
-      <Link href="/casos" className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul">
-        <Icono nombre="volver" />
-        {t("casos.volver")}
-      </Link>
+      <Volver href="/casos">{t("casos.volver")}</Volver>
 
       {/* Lo importante, sin scrollear: identificador, estado y qué falta.
 
@@ -357,8 +361,12 @@ export default function VerCaso() {
                       className="size-5 accent-azul"
                     />
                     <span className="inline-flex items-center gap-1">
-                      <Icono nombre="whatsapp" className="size-6 text-completo" />
-                      <span>{t("casos.detalle.notificar")}</span>
+                      {porMail ? (
+                        <Icono nombre="sobre" className="size-6 text-azul" />
+                      ) : (
+                        <Icono nombre="whatsapp" className="size-6 text-completo" />
+                      )}
+                      <span>{t(porMail ? "casos.detalle.notificarMail" : "casos.detalle.notificar")}</span>
                     </span>
                   </label>
                 )}
@@ -371,8 +379,24 @@ export default function VerCaso() {
               </div>
               {sePuedeEditar && (
                 <p id="notificar-estado-ayuda" className="mt-1 max-w-[36ch] text-apoyo text-tinta-media">
-                  {!puedeNotificar ? t("casos.detalle.notificarFalta")
-                    : t("casos.detalle.notificarAyuda")}
+                  {!porMail ? (!puedeNotificar ? t("casos.detalle.notificarFalta") : t("casos.detalle.notificarAyuda"))
+                    // El mail en su renglón, entero o con "…": partido en
+                    // cualquier letra ("gmail.co / m") no se leía.
+                    : puedeNotificar ? (
+                      <>
+                        {t("casos.detalle.notificarAyudaMail")}
+                        <span className="block truncate text-tinta" title={avisos.destino}>{avisos.destino}</span>
+                      </>
+                    ) : (
+                        <>
+                          {t("casos.detalle.notificarFaltaMail")}{" "}
+                          {cliente && (
+                            <Link href={`/clientes/${cliente.id}`} className="font-bold text-azul">
+                              {t("casos.detalle.cargarElMail")}
+                            </Link>
+                          )}
+                        </>
+                      )}
                 </p>
               )}
               {sePuedeEditar && sinLinkEnElAviso && (
@@ -724,10 +748,7 @@ export default function VerCaso() {
                   caso vuelve solo (022_el_cliente_destraba.sql). */}
               {quedoTrabajoPendiente(caso, mios) && abierto && (
                 <div className="mt-3 rounded-tarjeta border-2 border-espera bg-espera-fondo p-4">
-                  <p className="flex items-start gap-2 font-bold text-cuerpo text-espera">
-                    <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-                    <span>{t("casos.detalle.quedoTrabajo")}</span>
-                  </p>
+                  <ConIcono icono="alerta" grande className="gap-2 font-bold text-cuerpo text-espera">{t("casos.detalle.quedoTrabajo")}</ConIcono>
                   <p className="mt-1 max-w-[65ch] text-tinta-media">
                     {t("casos.detalle.quedoTrabajoTexto", { estado: nombreEstado("revision_final"), n: avance.faltan })}
                   </p>
@@ -736,7 +757,7 @@ export default function VerCaso() {
                       icono="llave"
                       motivo={cambiandoEstado || cerrando ? t("casos.comun.guardando") : null}
                       onClick={() =>
-                        cambiarEstadoDelCaso("en_proceso", AL_PASAR_A.en_proceso)
+                        cambiarEstadoDelCaso("en_proceso")
                       }
                     >
                       {t("casos.detalle.volverloA", { estado: nombreEstado("en_proceso") })}
@@ -759,7 +780,7 @@ export default function VerCaso() {
                       icono="nota"
                       motivo={cambiandoEstado || cerrando ? t("casos.comun.guardando") : null}
                       onClick={() =>
-                        cambiarEstadoDelCaso("revision_final", AL_PASAR_A.revision_final)
+                        cambiarEstadoDelCaso("revision_final")
                       }
                     >
                       {t("casos.detalle.pasarloA", { estado: nombreEstado("revision_final") })}
@@ -920,18 +941,20 @@ export default function VerCaso() {
                 >
                   {t("casos.detalle.paso1")}
                 </p>
-                <p className="flex items-start gap-2 rounded-campo bg-espera-fondo p-4 text-espera">
-                  <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-                  <span>
+                <ConIcono icono="alerta" grande className="gap-2 rounded-campo bg-espera-fondo p-4 text-espera">
                     <span className="font-bold">{t("casos.detalle.vasACerrar")}</span>{" "}
                     {t("casos.detalle.vasACerrarTexto")}
-                  </span>
-                </p>
+                  </ConIcono>
 
                 {/* Si ya dejó algo (una seña), se dice antes que nada: el
                     monto de abajo es lo que falta, no el total. */}
+                {/* La cuenta va junta en un recuadro —lo que ya pagó y lo que
+                    se anota—, separada del aviso de arriba y de los botones de
+                    abajo: antes eran renglones sueltos y no se leía qué era qué. */}
+                {(cobrosDeEste.length > 0 || !cambiandoCobro) && (
+                <div className="mt-4 rounded-campo bg-superficie p-4">
                 {cobrosDeEste.length > 0 && (
-                  <p className="mt-4 text-tinta-media">
+                  <p className="text-tinta-media">
                     {conElementos(
                       t(
                         cuenta.pendiente > 0
@@ -951,8 +974,8 @@ export default function VerCaso() {
                     casos se cobra lo que falta, y lo que hay que hacer es
                     confirmar, no escribir. Cambiarlo es la excepción y pide un
                     toque más, con su propio aviso. */}
-                {!cambiandoCobro ? (
-                  <div className="mt-4">
+                {!cambiandoCobro && (
+                  <div className={cobrosDeEste.length > 0 ? "mt-3" : ""}>
                     {cuenta.falta > 0 ? (
                       <>
                         <p className="text-tinta-media">{t("casos.detalle.vasAAnotar")}</p>
@@ -969,43 +992,48 @@ export default function VerCaso() {
                       (() => {
                         const frase = fraseDeLaCuenta(cuenta, t, locale);
                         return (
+                          // Una frase neutra (sin presupuesto) va en letra
+                          // común: en negrita parecía un error.
                           frase && (
-                            <p className={`flex items-start gap-2 font-bold ${frase.color}`}>
-                              <Icono nombre={frase.icono} className="mt-0.5 size-6 shrink-0" />
-                              <span>{frase.texto}</span>
-                            </p>
+                            <ConIcono icono={frase.icono} grande className={`gap-2 ${frase.color === "text-tinta-media" ? "" : "font-bold"} ${frase.color}`}>
+                              {frase.texto}
+                            </ConIcono>
                           )
                         );
                       })()
                     )}
-                    <div className="mt-3">
-                      <Boton
-                        variante="plano"
-                        icono="nota"
-                        data-testid="caso-cobro-otra-cosa"
-                        onClick={() => {
-                          if (cuenta.falta === 0) setCobro("");
-                          setCambiandoCobro(true);
-                        }}
-                      >
-                        {cuenta.falta > 0 ? t("casos.detalle.cobreOtraCosa") : t("casos.detalle.cobreAlgoMas")}
-                      </Boton>
-                    </div>
+                  </div>
+                )}
+                </div>
+                )}
+
+                {/* El botón plano trae su margen para el fondo al pasar el
+                    mouse: el -ml lo deja alineado con el texto de arriba. */}
+                {!cambiandoCobro ? (
+                  <div className="mt-3 -ml-3">
+                    <Boton
+                      variante="plano"
+                      icono="nota"
+                      data-testid="caso-cobro-otra-cosa"
+                      onClick={() => {
+                        if (cuenta.falta === 0) setCobro("");
+                        setCambiandoCobro(true);
+                      }}
+                    >
+                      {cuenta.falta > 0 ? t("casos.detalle.cobreOtraCosa") : t("casos.detalle.cobreAlgoMas")}
+                    </Boton>
                   </div>
                 ) : (
                   <div className="mt-4">
                     {cuenta.falta > 0 && (
-                      <p className="mb-3 flex items-start gap-2 rounded-campo bg-espera-fondo p-3 text-espera">
-                        <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-                        <span>
+                      <ConIcono icono="alerta" className="mb-3 gap-2 rounded-campo bg-espera-fondo p-3 text-espera">
                           {conElementos(
                             montoCobrado(cobro) != null && montoCobrado(cobro) !== cuenta.falta
                               ? t("casos.detalle.cambiandoMontoAnotando", { monto: pesos(montoCobrado(cobro), locale) })
                               : t("casos.detalle.cambiandoMonto"),
                             { falta: <span className="font-bold">{pesos(cuenta.falta, locale)}</span> }
                           )}
-                        </span>
-                      </p>
+                        </ConIcono>
                     )}
                     <Campo
                       id="cobro"
@@ -1050,20 +1078,9 @@ export default function VerCaso() {
                           const puesta = o.valor === elResto;
                           return (
                             <li key={o.valor}>
-                              <button
-                                type="button"
-                                aria-pressed={puesta}
-                                onClick={() => setElResto(o.valor)}
-                                className={[
-                                  "flex min-h-12 cursor-pointer items-center gap-2 rounded-campo border-2 px-4 font-bold text-cuerpo",
-                                  puesta
-                                    ? "border-azul bg-azul-claro text-azul"
-                                    : "border-borde-fuerte bg-tarjeta text-tinta hover:bg-superficie",
-                                ].join(" ")}
-                              >
-                                {puesta && <Icono nombre="listo" className="size-5" />}
+                              <Opcion marcada={puesta} tilde onClick={() => setElResto(o.valor)}>
                                 {o.palabra}
-                              </button>
+                              </Opcion>
                             </li>
                           );
                         })}
@@ -1072,13 +1089,10 @@ export default function VerCaso() {
                   )}
 
                 {errorEntrega && (
-                  <p role="alert" className="mb-4 flex items-start gap-2 font-bold text-rojo">
-                    <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-                    <span>{errorEntrega}</span>
-                  </p>
+                  <ConIcono icono="alerta" grande role="alert" className="mb-4 gap-2 font-bold text-rojo">{errorEntrega}</ConIcono>
                 )}
 
-                <div className="flex flex-wrap gap-3">
+                <div className="mt-6 flex flex-wrap gap-3 border-t border-borde pt-4">
                   <Boton
                     icono="flecha"
                     motivo={!cobroValido(cobro) ? t("casos.detalle.revisaElMonto") : null}
@@ -1119,7 +1133,7 @@ export default function VerCaso() {
                   <SeguimientoWhatsApp
                     key={caso.id}
                     datos={datos}
-                    telefono={cliente?.telefono}
+                    cliente={cliente}
                     valor={seguimientoEntrega}
                     alCambiar={setSeguimientoEntrega}
                     guardando={cerrando || cambiandoEstado}
@@ -1127,10 +1141,7 @@ export default function VerCaso() {
                 )}
 
                 {errorEntrega && (
-                  <p role="alert" className="mb-4 flex items-start gap-2 font-bold text-rojo">
-                    <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-                    <span>{errorEntrega}</span>
-                  </p>
+                  <ConIcono icono="alerta" grande role="alert" className="mb-4 gap-2 font-bold text-rojo">{errorEntrega}</ConIcono>
                 )}
 
                 <div className="flex flex-wrap gap-3">
@@ -1238,7 +1249,7 @@ export default function VerCaso() {
                       la baja no se dice nada: la ficha ya lo dice. */}
                   {avisoVolver && (
                     <p className="mt-2 flex max-w-[65ch] items-start gap-2 text-tinta-media">
-                      <Icono nombre="whatsapp" className="mt-1 size-5 shrink-0" />
+                      <Icono nombre="reloj" className="mt-1 size-5 shrink-0" />
                       <span>{avisoVolver.frase}</span>
                     </p>
                   )}
@@ -1272,10 +1283,7 @@ export default function VerCaso() {
                     disabled={guardandoVolver}
                   />
                   {errorVolver && (
-                    <p role="alert" className="mb-4 flex items-start gap-2 font-bold text-rojo">
-                      <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-                      <span>{errorVolver}</span>
-                    </p>
+                    <ConIcono icono="alerta" grande role="alert" className="mb-4 gap-2 font-bold text-rojo">{errorVolver}</ConIcono>
                   )}
                   <div className="flex flex-wrap gap-3">
                     <Boton

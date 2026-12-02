@@ -87,10 +87,7 @@ export function alPedirConSesion(fn) {
 // Una clave por intento, para los POST que crean algo o mueven plata.
 // Reintentar con la misma clave devuelve la misma respuesta en vez de cobrar
 // dos veces (docs/api.md, "Idempotencia").
-export const nuevaClave = () =>
-  typeof crypto !== "undefined" && crypto.randomUUID
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+export const nuevaClave = () => crypto.randomUUID();
 
 // ------------------------------------------------------------
 // El pedido
@@ -159,9 +156,6 @@ export async function api(
 }
 
 async function unIntento(ruta, { metodo, cuerpo, token, autorizacion, idempotencia, segundos, fetcher, base, avisarSiVence }) {
-  const cortar = typeof AbortController === "function" ? new AbortController() : null;
-  const reloj = cortar ? setTimeout(() => cortar.abort(), segundos * 1000) : null;
-
   let r;
   try {
     r = await fetcher(`${base}${ruta}`, {
@@ -172,17 +166,15 @@ async function unIntento(ruta, { metodo, cuerpo, token, autorizacion, idempotenc
         ...(idempotencia ? { "Idempotency-Key": idempotencia } : {}),
       },
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
-      signal: cortar?.signal,
+      signal: AbortSignal.timeout(segundos * 1000),
     });
   } catch {
     // Sin internet, la API caída, o se acabó el tiempo. Para quien mira la
     // pantalla es lo mismo, y conviene no contar la diferencia.
     return { ok: false, error: { ...SIN_CONEXION }, reintentable: true };
-  } finally {
-    if (reloj) clearTimeout(reloj);
   }
 
-  const pedido = leerCabecera(r, "x-request-id");
+  const pedido = r.headers?.get?.("x-request-id") ?? null;
 
   let cuerpoDeLaRespuesta = null;
   try {
@@ -214,13 +206,12 @@ async function unIntento(ruta, { metodo, cuerpo, token, autorizacion, idempotenc
     : { ...(PORQUE[r.status] ?? SE_ROMPIO) };
 
   const error = { ...elError, ...(pedido ? { pedido } : {}) };
-  // OJO: la marca es no enumerable a propósito, para no cambiar la forma del
-  // error (tests y llamadores comparan sus claves). Por eso se pierde con
-  // spread, JSON o structuredClone y el error vuelve al texto genérico del
-  // diccionario: no copies errores con {...error}, pasá la misma referencia.
   // Si el mensaje lo escribió la API para esta situación (y no es una de las
   // frases genéricas de arriba), se marca aparte: textoDeError lo respeta en
-  // castellano. No es enumerable, así que no cambia la forma del error.
+  // castellano. OJO: la marca es no enumerable a propósito, para no cambiar la
+  // forma del error (tests y llamadores comparan sus claves). Por eso se
+  // pierde con spread, JSON o structuredClone: no copies errores con
+  // {...error}, pasá la misma referencia.
   if (suyo?.mensaje) Object.defineProperty(error, "propio", { value: true });
 
   return {
@@ -231,14 +222,6 @@ async function unIntento(ruta, { metodo, cuerpo, token, autorizacion, idempotenc
     reintentable: r.status >= 500,
   };
 }
-
-const leerCabecera = (r, nombre) => {
-  try {
-    return r.headers?.get?.(nombre) ?? null;
-  } catch {
-    return null;
-  }
-};
 
 // ------------------------------------------------------------
 // Atajos

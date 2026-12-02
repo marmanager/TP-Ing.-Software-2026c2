@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useIdioma } from "@/lib/useIdioma";
 import Icono from "./Icono";
-import { Boton, ErrorGeneral, Tarjeta } from "./ui";
+import { Boton, Confirmar, ErrorGeneral, Tarjeta } from "./ui";
 
 // Los textos que arma este componente (errores, avisos) se guardan como clave
 // del diccionario y se traducen al dibujarlos, así siguen al idioma si cambia.
@@ -121,25 +121,19 @@ export default function VincularGoogleCalendar({ comoIntegracion = false }) {
       )}
 
       {confirmando && (
-        <div className="mt-4 rounded-tarjeta bg-superficie p-4">
-          <p className="font-bold">{t("agenda.google.confirmarTitulo")}</p>
-          <p className="mt-1 max-w-[65ch] text-tinta-media">
-            {t("agenda.google.confirmarTexto")}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Boton
-              variante="peligro"
-              icono="salir"
-              motivo={motivoEnVista ?? (ocupado ? t("agenda.google.desvinculando") : null)}
-              onClick={() => pedir("DELETE")}
-            >
-              {t("agenda.google.siDesvincular")}
-            </Boton>
-            <Boton variante="plano" disabled={ocupado} onClick={() => setConfirmando(false)}>
-              {t("agenda.google.dejarVinculada")}
-            </Boton>
-          </div>
-        </div>
+        <Confirmar pregunta={t("agenda.google.confirmarTitulo")} texto={t("agenda.google.confirmarTexto")}>
+          <Boton
+            variante="peligro"
+            icono="salir"
+            motivo={motivoEnVista ?? (ocupado ? t("agenda.google.desvinculando") : null)}
+            onClick={() => pedir("DELETE")}
+          >
+            {t("agenda.google.siDesvincular")}
+          </Boton>
+          <Boton variante="plano" disabled={ocupado} onClick={() => setConfirmando(false)}>
+            {t("agenda.google.dejarVinculada")}
+          </Boton>
+        </Confirmar>
       )}
     </Tarjeta>
   );

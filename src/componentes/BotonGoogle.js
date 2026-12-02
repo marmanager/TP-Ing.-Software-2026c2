@@ -19,7 +19,7 @@ import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 
 export default function BotonGoogle({ children }) {
-  const { entrarConGoogle, hayGoogle } = useAuth();
+  const { entrarConGoogle, hayApi } = useAuth();
   const { t } = useIdioma();
   const [saliendo, setSaliendo] = useState(false);
   const [error, setError] = useState(null);
@@ -35,7 +35,7 @@ export default function BotonGoogle({ children }) {
 
   // Sin Google activado en Supabase, el botón llevaría a una página de error.
   // El error de la vuelta sí se muestra igual, si lo hubo.
-  if (!hayGoogle) return error ? <ErrorGeneral>{error}</ErrorGeneral> : null;
+  if (!hayApi) return error ? <ErrorGeneral>{error}</ErrorGeneral> : null;
 
   return (
     <div>

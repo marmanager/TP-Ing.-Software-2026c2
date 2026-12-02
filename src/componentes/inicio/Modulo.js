@@ -22,47 +22,37 @@ import { CUERPOS } from "./cuerpos";
 import Icono from "@/componentes/Icono";
 import { Boton } from "@/componentes/ui";
 
-// La esquina punteada de la que se tira para cambiar el tamaño.
-function ManijaDeTamano({ alAgarrar }) {
-  return (
-    <span
-      onPointerDown={alAgarrar}
-      // El teclado hace lo mismo con Shift y las flechas, y Ajustes con
-      // botones, así que esta esquina es sólo para el mouse y el dedo.
-      aria-hidden="true"
-      className="absolute right-0 bottom-0 flex size-11 cursor-nwse-resize touch-none items-end justify-end p-1.5 text-borde-fuerte hover:text-azul"
-    >
-      <svg viewBox="0 0 12 12" className="size-5" fill="currentColor">
-        <circle cx="10" cy="10" r="1.2" />
-        <circle cx="6" cy="10" r="1.2" />
-        <circle cx="2" cy="10" r="1.2" />
-        <circle cx="10" cy="6" r="1.2" />
-        <circle cx="6" cy="6" r="1.2" />
-        <circle cx="10" cy="2" r="1.2" />
-      </svg>
-    </span>
-  );
-}
+// Las dos manijas de las esquinas de abajo. "tamano" es la punteada de la
+// derecha, de la que se tira para cambiar el tamaño. "orden" es su pareja de
+// la izquierda, para llevar el módulo a otro lugar: en la compu hace lo mismo
+// que agarrarlo del medio; en el celular es la única forma de arrastrarlo,
+// porque el resto del módulo tiene que dejar scrollear.
+const MANIJAS = {
+  tamano: {
+    clase: "right-0 bottom-0 cursor-nwse-resize items-end justify-end",
+    puntos: [[10, 10], [6, 10], [2, 10], [10, 6], [6, 6], [10, 2]],
+  },
+  orden: {
+    clase: "bottom-0 left-0 cursor-grab items-end justify-start",
+    puntos: [[4, 2], [8, 2], [4, 6], [8, 6], [4, 10], [8, 10]],
+  },
+};
 
-// Su pareja de abajo a la izquierda, para llevar el módulo a otro lugar. En la
-// compu hace lo mismo que agarrarlo del medio; en el celular es la única forma
-// de arrastrarlo, porque el resto del módulo tiene que dejar scrollear.
-function ManijaDeOrden({ alAgarrar }) {
+function Manija({ tipo, alAgarrar }) {
+  const { clase, puntos } = MANIJAS[tipo];
   return (
     <span
       onPointerDown={alAgarrar}
-      // Como la esquina: el teclado mueve con las flechas, y Ajustes tiene
-      // Subir y Bajar.
+      // El teclado hace lo mismo con las flechas (y Shift para el tamaño), y
+      // Ajustes con botones, así que las esquinas son sólo para el mouse y el
+      // dedo.
       aria-hidden="true"
-      className="absolute bottom-0 left-0 flex size-11 cursor-grab touch-none items-end justify-start p-1.5 text-borde-fuerte hover:text-azul"
+      className={`absolute flex size-11 touch-none p-1.5 text-borde-fuerte hover:text-azul ${clase}`}
     >
       <svg viewBox="0 0 12 12" className="size-5" fill="currentColor">
-        <circle cx="4" cy="2" r="1.2" />
-        <circle cx="8" cy="2" r="1.2" />
-        <circle cx="4" cy="6" r="1.2" />
-        <circle cx="8" cy="6" r="1.2" />
-        <circle cx="4" cy="10" r="1.2" />
-        <circle cx="8" cy="10" r="1.2" />
+        {puntos.map(([cx, cy]) => (
+          <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="1.2" />
+        ))}
       </svg>
     </span>
   );
@@ -297,8 +287,8 @@ export default function Modulo({
 
       {acomodando && !ajustando && (
         <>
-          <ManijaDeOrden alAgarrar={alAgarrarParaOrdenar} />
-          <ManijaDeTamano alAgarrar={alAgarrarParaRedimensionar} />
+          <Manija tipo="orden" alAgarrar={alAgarrarParaOrdenar} />
+          <Manija tipo="tamano" alAgarrar={alAgarrarParaRedimensionar} />
         </>
       )}
     </section>

@@ -13,7 +13,6 @@
 
 import { describe, expect, test } from "@jest/globals";
 import {
-  POR_QUE_NO_VOLVER,
   avisoAlAnotarVolver,
   avisoDeLaProximaVisita,
   avisoDeVolver,
@@ -21,6 +20,7 @@ import {
   cambiosDelRecordatorio,
   cuandoSaleEnPalabras,
   errorDeVolverEn,
+  porQueNoVolver,
   erroresDelRecordatorio,
   fechaSugerida,
   filasDeRecordatorios,
@@ -276,16 +276,16 @@ describe("Historia: el aviso de volver sale solo", () => {
     });
     for (const motivo of ["ya_esta_aca", "ya_volvio", "tope_del_mes", "desactivado", "telefono_invalido", "ya_paso", "whatsapp_no_configurado"]) {
       const r = avisoDeVolver({ caso: cancelado(motivo), cliente: CON_TELEFONO, hoy: HOY });
-      expect(r).toEqual({ estado: "no_sale", motivo, frase: POR_QUE_NO_VOLVER[motivo] });
+      expect(r).toEqual({ estado: "no_sale", motivo, frase: porQueNoVolver(motivo) });
       expect(r.frase).not.toMatch(/texto crudo/);
     }
-    expect(POR_QUE_NO_VOLVER.ya_volvio).toMatch(/ya volvió/);
+    expect(porQueNoVolver("ya_volvio")).toMatch(/ya volvió/);
     // Un código que el front no conoce dice algo genérico, nunca el texto.
     expect(avisoDeVolver({ caso: cancelado("algo_nuevo"), cliente: CON_TELEFONO, hoy: HOY }).frase)
       .toBe("No se va a mandar el aviso de cuándo le toca volver.");
     // Lo que contestó la API al guardar, aunque no haya quedado en la cola.
     const recien = cerrado({ motivo_sin_aviso_volver: "telefono_invalido" });
-    expect(avisoDeVolver({ caso: recien, cliente: CON_TELEFONO, hoy: HOY }).frase).toBe(POR_QUE_NO_VOLVER.telefono_invalido);
+    expect(avisoDeVolver({ caso: recien, cliente: CON_TELEFONO, hoy: HOY }).frase).toBe(porQueNoVolver("telefono_invalido"));
     // Y sin nada en la cola, lo que se sabe del cliente.
     expect(avisoDeVolver({ caso: cerrado(), cliente: { ...CON_TELEFONO, telefono: "341 456 7890" }, hoy: HOY }).motivo)
       .toBe("telefono_invalido");

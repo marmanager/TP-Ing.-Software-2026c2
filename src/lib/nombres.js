@@ -36,11 +36,8 @@ export function lineaDelCaso(caso, nombreCliente, t = tCastellano) {
 //
 // Existe aparte de tituloDelCaso() a propósito: meter el título en una frase
 // que ya dice "el caso" da "el caso Caso 271".
-export function casoEnFrase(caso, t = tCastellano) {
-  return caso?.nombre?.trim()
-    ? t("casos.nombre.enFrase", { numero: caso.nombre.trim() })
-    : t("casos.nombre.enFrase", { numero: caso?.numero });
-}
+export const casoEnFrase = (caso, t = tCastellano) =>
+  t("casos.nombre.enFrase", { numero: caso?.nombre?.trim() || caso?.numero });
 
 // El número en chiquito, abajo del nombre. Sin nombre no hay subtítulo: el
 // título ya es "Caso 271" y repetirlo abajo sería decir lo mismo dos veces.

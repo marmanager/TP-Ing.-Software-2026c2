@@ -7,7 +7,7 @@
 import { test } from "@jest/globals";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { GRUPOS, PERMISOS, PERMISOS_DE_MIRAR, QUIEN_PUEDE, conImplicados, implicadoPor, puede, queCambiaConElRol, rolPorDefecto, rolesQuePuedeDar } from "../src/lib/permisos.js";
+import { GRUPOS, PERMISOS, PERMISOS_DE_MIRAR, conImplicados, implicadoPor, puede, queCambiaConElRol, quienPuede, rolPorDefecto, rolesQuePuedeDar } from "../src/lib/permisos.js";
 
 const claves = PERMISOS.map((p) => p.clave);
 
@@ -22,7 +22,7 @@ test("cada permiso tiene grupo, nombre, descripción y su frase de por qué no",
   for (const p of PERMISOS) {
     assert.ok(GRUPOS.includes(p.grupo), `${p.clave}: grupo desconocido`);
     assert.ok(p.nombre && p.descripcion, `${p.clave}: falta el texto`);
-    assert.ok(QUIEN_PUEDE[p.clave], `${p.clave}: falta QUIEN_PUEDE`);
+    assert.ok(quienPuede(p.clave).includes(p.nombre), `${p.clave}: falta su frase`);
   }
 });
 

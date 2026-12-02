@@ -16,26 +16,16 @@
 //
 // Acá no hay nada de React: son datos y funciones puras, con test.
 
+import { conClave } from "./listas.js";
+
 // La palabra de cada tipo y de cada período sale del diccionario
 // (historial.tipos.<clave>, historial.periodos.<clave>): es texto para mostrar.
-const TIPOS_EVENTO = {
-  entro: { clave: "entro" },
-  estado: { clave: "estado" },
-  entrega: { clave: "entrega" },
-  plata: { clave: "plata" },
-  nota: { clave: "nota" },
-};
-
-export const LISTA_TIPOS = Object.values(TIPOS_EVENTO);
+export const LISTA_TIPOS = ["entro", "estado", "entrega", "plata", "nota"].map((clave) => ({ clave }));
 
 // Desde cuándo mirar. "semana" y "mes" cuentan días enteros hacia atrás, no
 // horas desde este instante: los últimos 7 días son hoy y los seis
 // anteriores, cada uno desde la medianoche.
-const PERIODOS = {
-  semana: { clave: "semana", dias: 7 },
-  mes: { clave: "mes", dias: 30 },
-  todo: { clave: "todo", dias: null },
-};
+const PERIODOS = conClave({ semana: { dias: 7 }, mes: { dias: 30 }, todo: { dias: null } });
 
 export const LISTA_PERIODOS = Object.values(PERIODOS);
 

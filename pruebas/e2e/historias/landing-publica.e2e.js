@@ -1,5 +1,5 @@
 import { $, browser, expect } from "@wdio/globals";
-import { entrar, noVerTexto, tid, verTexto } from "./ayudas.js";
+import { entrar, guardarLosHorariosDeFabrica, noVerTexto, tid, verTexto } from "./ayudas.js";
 
 // La landing pública de un negocio (docs/landing-por-negocio.md, pasos 3 a
 // 5): lo que ven sus clientes desde el link que el negocio pone en su
@@ -71,14 +71,6 @@ async function prenderLaAgenda() {
   await browser.url("/negocio/modulos");
   await tid("modulo-alternar-agenda").click();
   await expect(tid("modulo-alternar-agenda")).toHaveAttribute("aria-checked", "true");
-}
-
-// Los de fábrica: de lunes a viernes, de 9 a 18, cortando al mediodía.
-async function guardarLosHorariosDeFabrica() {
-  await browser.url("/negocio/horarios");
-  await tid("horarios-configurar").click();
-  await tid("horarios-guardar").click();
-  await verTexto("Listo, tus horarios quedaron guardados.");
 }
 
 // Prender la Agenda y guardar los horarios se mandan a la API por atrás: la

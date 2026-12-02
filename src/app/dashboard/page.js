@@ -13,7 +13,7 @@ import { useDatos } from "@/lib/datos";
 import { useTitulo } from "@/lib/useTitulo";
 import { categoriasDashboard, periodoDashboard } from "@/lib/dashboard";
 import Icono from "@/componentes/Icono";
-import { Cargando, Tarjeta, TituloPantalla, Vacio } from "@/componentes/ui";
+import { Cargando, Tarjeta, TituloPantalla, Vacio, Opcion } from "@/componentes/ui";
 
 const CasosDashboard = dynamic(() => import("@/componentes/dashboard/CasosDashboard"), {
   loading: () => <Cargando filas={4} />,
@@ -61,22 +61,16 @@ export default function Dashboard() {
         {categorias.map((categoria) => {
           const seleccionada = actual.clave === categoria.clave;
           return (
-            <button
+            <Opcion
               key={categoria.clave}
-              type="button"
-              aria-pressed={seleccionada}
+              forma="pastilla"
+              marcada={seleccionada}
               aria-controls="dashboard-categoria"
               onClick={() => setElegida(categoria.clave)}
-              className={[
-                "flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 px-4 text-etiqueta",
-                seleccionada
-                  ? "border-azul bg-azul-claro font-bold text-azul"
-                  : "border-borde bg-tarjeta text-tinta-media hover:bg-superficie",
-              ].join(" ")}
             >
               <Icono nombre={categoria.icono} className="size-5" />
               {categoria.nombre}
-            </button>
+            </Opcion>
           );
         })}
       </div>

@@ -32,7 +32,7 @@ import { telefonoWhatsAppValido } from "./seguimiento-whatsapp.js";
 import { diaEnPalabras } from "./fechas.js";
 import { tCastellano } from "./idioma.js";
 import { casoEnFrase } from "./nombres.js";
-import { normalizarTelefono } from "./telefono.js";
+import { linkDeWhatsAppA } from "./seguimiento.js";
 
 // Los textos para mostrar salen del diccionario (recordatorios.*). Lo último
 // que reciben las funciones es { t, locale, idioma } (lo que da useIdioma);
@@ -51,49 +51,21 @@ const partes = (fecha) => {
   return m ? { a: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : null;
 };
 
-const dosCifras = (n) => String(n).padStart(2, "0");
-const escribir = ({ a, m, d }) => `${String(a).padStart(4, "0")}-${dosCifras(m)}-${dosCifras(d)}`;
+// Todo en UTC con Date.UTC: sin huso horario no hay corrimiento de días.
+const DIA_MS = 86_400_000;
+const enMs = ({ a, m, d }) => Date.UTC(a, m - 1, d);
+const aFecha = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-const bisiesto = (a) => (a % 4 === 0 && a % 100 !== 0) || a % 400 === 0;
-const diasDelMes = (a, m) => [31, bisiesto(a) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+const sumarDias = (fecha, dias) => aFecha(enMs(partes(fecha)) + dias * DIA_MS);
 
-// El número de día desde una fecha fija, para restar y sumar días sin Date.
-// Es la cuenta de "días desde el 1/1/1970" del calendario gregoriano.
-function numeroDeDia({ a, m, d }) {
-  const año = m <= 2 ? a - 1 : a;
-  const era = Math.floor(año / 400);
-  const dentroDeLaEra = año - era * 400;
-  const delAño = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
-  const deLaEra = dentroDeLaEra * 365 + Math.floor(dentroDeLaEra / 4) - Math.floor(dentroDeLaEra / 100) + delAño;
-  return era * 146097 + deLaEra - 719468;
-}
-
-function deNumeroDeDia(n) {
-  const z = n + 719468;
-  const era = Math.floor(z / 146097);
-  const deLaEra = z - era * 146097;
-  const dentroDeLaEra = Math.floor(
-    (deLaEra - Math.floor(deLaEra / 1460) + Math.floor(deLaEra / 36524) - Math.floor(deLaEra / 146096)) / 365
-  );
-  const delAño = deLaEra - (365 * dentroDeLaEra + Math.floor(dentroDeLaEra / 4) - Math.floor(dentroDeLaEra / 100));
-  const mp = Math.floor((5 * delAño + 2) / 153);
-  const d = delAño - Math.floor((153 * mp + 2) / 5) + 1;
-  const m = mp < 10 ? mp + 3 : mp - 9;
-  return { a: dentroDeLaEra + era * 400 + (m <= 2 ? 1 : 0), m, d };
-}
-
-const sumarDias = (fecha, dias) => escribir(deNumeroDeDia(numeroDeDia(partes(fecha)) + dias));
-
-const diasEntre = (desde, hasta) => numeroDeDia(partes(hasta)) - numeroDeDia(partes(desde));
+const diasEntre = (desde, hasta) => (enMs(partes(hasta)) - enMs(partes(desde))) / DIA_MS;
 
 // "En seis meses" desde el 31 de agosto es el último de febrero, no el 3 de
 // marzo: el día se recorta al largo del mes al que se llega.
 function sumarMeses(fecha, meses) {
   const { a, m, d } = partes(fecha);
-  const total = a * 12 + (m - 1) + meses;
-  const año = Math.floor(total / 12);
-  const mes = (total % 12) + 1;
-  return escribir({ a: año, m: mes, d: Math.min(d, diasDelMes(año, mes)) });
+  const ultimo = new Date(Date.UTC(a, m + meses, 0)).getUTCDate();
+  return aFecha(Date.UTC(a, m - 1 + meses, Math.min(d, ultimo)));
 }
 
 // Las fechas tienen la misma forma, así que el orden de los strings es el
@@ -257,7 +229,6 @@ const RECORDATORIOS = {
     plazo: "dias",
     min: 0,
     max: 3650,
-    errorDelPlazo: (t) => t("recordatorios.errorPlazo.dias", { min: 0, max: 3650 }),
     cuandoSale: (n, _voc, t) =>
       n === 0
         ? t("recordatorios.cuandoSale.cierre.enseguida")
@@ -273,7 +244,6 @@ const RECORDATORIOS = {
     min: 1,
     max: 168,
     soloConAgenda: true,
-    errorDelPlazo: (t) => t("recordatorios.errorPlazo.horas", { min: 1, max: 168 }),
     cuandoSale: (n, { cita }, t) =>
       n === 24
         ? t("recordatorios.cuandoSale.turno.diaAnterior", { cita: cita.palabra() })
@@ -297,7 +267,6 @@ const RECORDATORIOS = {
     plazo: "dias",
     min: 0,
     max: 90,
-    errorDelPlazo: (t) => t("recordatorios.errorPlazo.dias", { min: 0, max: 90 }),
     cuandoSale: (n, { cita }, t) => {
       const g = cita.segun("m", "f");
       return n === 0
@@ -313,7 +282,6 @@ const RECORDATORIOS = {
     plazo: "dias",
     min: 1,
     max: 90,
-    errorDelPlazo: (t) => t("recordatorios.errorPlazo.dias", { min: 1, max: 90 }),
     cuandoSale: (n, _voc, t) =>
       n === 1
         ? t("recordatorios.cuandoSale.presupuesto.uno")
@@ -344,10 +312,10 @@ export function cuandoSaleEnPalabras({ tipo, plazo, rubro }, opciones) {
 // en su unidad y con el rango que valida la API.
 export function erroresDelRecordatorio({ tipo, plazo, mensaje, version, versiones }, opciones) {
   const { t } = lang(opciones);
-  const { min, max, errorDelPlazo } = definicion(tipo);
+  const { min, max, plazo: unidad } = definicion(tipo);
   const valor = String(plazo ?? "").trim();
   const entero = /^\d+$/.test(valor) ? Number(valor) : null;
-  const plazoMal = (entero === null || entero < min || entero > max) && errorDelPlazo(t);
+  const plazoMal = (entero === null || entero < min || entero > max) && t(`recordatorios.errorPlazo.${unidad}`, { min, max });
   const texto = String(mensaje ?? "").trim();
   // Con la plantilla de la versión elegida prendida, el texto es el de Meta:
   // el campo no se usa y no hace falta escribirlo.
@@ -533,6 +501,17 @@ export function recordatoriosDeLaApi(config) {
 // Un mail que sirve para mandarle avisos. La misma regla que la API.
 export const emailValido = (texto) => /^[^\s<>,;"]+@[^\s<>,;"]+\.[^\s<>,;"]+$/.test((texto ?? "").trim());
 
+// Por dónde le llegan los avisos a un cliente (083): el canal, si hay a dónde
+// mandarlos, y a dónde. La API manda el aviso de avance y el posventa por el
+// mismo canal (canalDe en preparar.ts), así que la pantalla ofrece ese y no
+// otro: a un cliente de mail no se le ofrece "por WhatsApp".
+export function avisosDelCliente(cliente) {
+  const canal = cliente?.canal === "email" ? "email" : "whatsapp";
+  return canal === "email"
+    ? { canal, puede: emailValido(cliente?.email), destino: cliente?.email ?? null }
+    : { canal, puede: telefonoWhatsAppValido(cliente?.telefono), destino: cliente?.telefono ?? null };
+}
+
 // Lo que cambió de uno, con los nombres de la API y en su lugar del PATCH.
 export function cambiosDelRecordatorio(tipo, antes, ahora) {
   const def = definicion(tipo);
@@ -583,16 +562,12 @@ export function filasDeRecordatorios({ configuracion, rubro, conAgenda }, opcion
 // Por qué no sale, por el código de la API. Su texto no se muestra nunca
 // (cartilla, 07): si mañana cambia, la pantalla sigue diciendo lo mismo.
 // falta_nombre_del_negocio (API-4b): la plantilla lleva el nombre del negocio.
-const CODIGOS_NO_VOLVER = ["sin_cliente", "telefono_invalido", "desactivado", "ya_paso", "whatsapp_no_configurado", "email_invalido", "mail_no_configurado", "ya_esta_aca", "ya_volvio", "tope_del_mes", "falta_nombre_del_negocio"];
-
 // El texto de cada motivo, en el idioma de t (sin t, en castellano).
 export function porQueNoVolver(motivo, opciones) {
   const { t } = lang(opciones);
-  return CODIGOS_NO_VOLVER.includes(motivo) ? t(`recordatorios.volver.porQue.${motivo}`) : t("recordatorios.volver.noSale");
+  return t(`recordatorios.volver.porQue.${motivo}`, {}, t("recordatorios.volver.noSale"));
 }
 
-// Lo mismo, en castellano y por código, como siempre estuvo.
-export const POR_QUE_NO_VOLVER = Object.fromEntries(CODIGOS_NO_VOLVER.map((c) => [c, porQueNoVolver(c)]));
 
 // El día en que sale el aviso de una fecha, con la anticipación guardada.
 // null si el plazo no es un número de días.
@@ -660,20 +635,13 @@ export function avisoAlAnotarVolver({ volverEn, volver, cliente, hoy }, opciones
 // tocó la fecha; entonces sigue valiendo lo que el caso ya tenía. El aviso
 // del presupuesto (R-5b) sólo viene en las lecturas: se conserva el de antes.
 export function conAvisoDeVolver(caso, volver, antes) {
-  const aviso_presupuesto = caso.aviso_presupuesto ?? antes?.aviso_presupuesto ?? null;
-  if (!volver) {
-    return {
-      ...caso,
-      aviso_volver: caso.aviso_volver ?? antes?.aviso_volver ?? null,
-      motivo_sin_aviso_volver: antes?.motivo_sin_aviso_volver ?? null,
-      aviso_presupuesto,
-    };
-  }
   return {
     ...caso,
-    aviso_volver: volver.aviso ?? null,
-    motivo_sin_aviso_volver: volver.aviso ? null : volver.motivo ?? null,
-    aviso_presupuesto,
+    aviso_volver: volver ? volver.aviso ?? null : caso.aviso_volver ?? antes?.aviso_volver ?? null,
+    motivo_sin_aviso_volver: volver
+      ? volver.aviso ? null : volver.motivo ?? null
+      : antes?.motivo_sin_aviso_volver ?? null,
+    aviso_presupuesto: caso.aviso_presupuesto ?? antes?.aviso_presupuesto ?? null,
   };
 }
 
@@ -702,14 +670,11 @@ export function avisoDeLaProximaVisita({ casos, cliente, volver = null, hoy }, o
 // (cartilla, 07).
 // link_revocado y falta_nombre_del_negocio (API-4): el negocio dejó de compartir
 // el link, que va en el botón de la plantilla, o no tiene nombre.
-const CODIGOS_NO_PRESUPUESTO = ["sin_cliente", "telefono_invalido", "desactivado", "whatsapp_no_configurado", "email_invalido", "mail_no_configurado", "sin_link", "todo_contestado", "caso_cerrado", "ya_se_aviso", "link_revocado", "falta_nombre_del_negocio"];
-
 export function porQueNoPresupuesto(motivo, opciones) {
   const { t } = lang(opciones);
-  return CODIGOS_NO_PRESUPUESTO.includes(motivo) ? t(`recordatorios.presupuesto.porQue.${motivo}`) : t("recordatorios.presupuesto.noSale");
+  return t(`recordatorios.presupuesto.porQue.${motivo}`, {}, t("recordatorios.presupuesto.noSale"));
 }
 
-export const POR_QUE_NO_PRESUPUESTO = Object.fromEntries(CODIGOS_NO_PRESUPUESTO.map((c) => [c, porQueNoPresupuesto(c)]));
 
 // Lo que /aprobar dice del aviso de un caso: { estado, frase } (y
 // "motivo" si no sale), o null si no hay nada que decir. Con la baja,
@@ -774,11 +739,10 @@ export function porQueNoSeAviso(sinAviso, opciones) {
 }
 
 // Por qué no se pudo revertir la baja, dicho por lo que pasó y qué hacer.
-const AL_REVERTIR = ["sin_permiso", "cliente_no_encontrado", "no_esta", "sin_conexion", "sesion_vencida"];
 
 export function errorAlRevertirBaja(error, opciones) {
   const { t } = lang(opciones);
-  return t(`recordatorios.alRevertir.${AL_REVERTIR.includes(error?.codigo) ? error.codigo : "otro"}`);
+  return t(`recordatorios.alRevertir.${error?.codigo}`, {}, t("recordatorios.alRevertir.otro"));
 }
 
 // ------------------------------------------------------------
@@ -830,7 +794,6 @@ export function respuestaDelTurno({ turno, rubro, ahora }, opciones) {
 // Cada aviso nombrado como lo conoce el negocio, por su tipo en la API
 // (recordatorios.respuestas.aviso.<tipo>). Su texto (contexto.texto) no se
 // repite: es largo, y el tipo ya dice cuál es.
-const TIPOS_DE_AVISO = ["turno", "volver", "presupuesto", "cierre", "estado"];
 
 // A qué aviso contestó: { certeza, frase }, o null si la API no lo sabe.
 // "citada" es que el cliente respondió ese mensaje en WhatsApp: se afirma.
@@ -840,8 +803,8 @@ export function aQueContesto({ contexto, rubro }, opciones) {
   if (!contexto) return null;
   const { t, locale, idioma } = lang(opciones);
   const { cita } = vocabulario(rubro, idioma);
-  const tipo = TIPOS_DE_AVISO.includes(contexto.tipo) ? contexto.tipo : "otro";
-  const que = t(`recordatorios.respuestas.aviso.${tipo}`, { cita: cita.palabra() });
+  const delAviso = { cita: cita.palabra() };
+  const que = t(`recordatorios.respuestas.aviso.${contexto.tipo}`, delAviso, t("recordatorios.respuestas.aviso.otro", delAviso));
   const cuando = enArgentina(contexto.enviado_en);
   const vars = { que, dia: cuando ? diaEnPalabrasSinAño(cuando.dia, locale) : "" };
   const certeza = contexto.asociacion === "citada" ? "citada" : "deducida";
@@ -859,14 +822,11 @@ export function cuandoContesto(respuesta, opciones) {
 // Lo que escribió, tal cual: sin recortar, sin corregir y sin cambiarlo por
 // lo que la API entendió. Lo que no es texto no tiene nada que mostrar
 // literal, y se dice qué mandó (recordatorios.respuestas.noEsTexto.<tipo>).
-const NO_ES_TEXTO = ["audio", "image", "video", "document", "sticker", "location"];
-
 export function loQueEscribio(respuesta, opciones) {
   const texto = respuesta?.texto;
   if (typeof texto === "string" && texto.trim()) return { literal: true, texto };
   const { t } = lang(opciones);
-  const tipo = NO_ES_TEXTO.includes(respuesta?.tipo) ? respuesta.tipo : "otro";
-  return { literal: false, texto: t(`recordatorios.respuestas.noEsTexto.${tipo}`) };
+  return { literal: false, texto: t(`recordatorios.respuestas.noEsTexto.${respuesta?.tipo}`, {}, t("recordatorios.respuestas.noEsTexto.otro")) };
 }
 
 // La conversación por WhatsApp de un cliente, para su ficha (FRONT-2): lo
@@ -983,7 +943,7 @@ export function ventanaParaEscribir({ ventanaHasta, ahora = Date.now(), telefono
       frase: t("recordatorios.conversacion.ventana.abierta", { cuando: momentoEnPalabras(ventanaHasta, ahora, l) }),
     };
   }
-  const link = linkParaContestar(telefono);
+  const link = linkDeWhatsAppA(telefono);
   return {
     abierta: false,
     frase: t(`recordatorios.conversacion.ventana.${escribio ? "cerrada" : "nuncaEscribio"}`),
@@ -993,10 +953,3 @@ export function ventanaParaEscribir({ ventanaHasta, ahora = Date.now(), telefono
   };
 }
 
-// Para contestarle a mano: el chat de WhatsApp con su número internacional,
-// como se guarda desde B-1b. Uno sin código de país no arma link: mejor no
-// ofrecer el botón que abrir el chat de otra persona.
-export function linkParaContestar(telefono) {
-  const r = normalizarTelefono(telefono);
-  return r.ok ? `https://wa.me/${r.telefono}` : null;
-}

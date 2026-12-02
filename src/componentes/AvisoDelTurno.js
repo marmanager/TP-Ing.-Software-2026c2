@@ -17,7 +17,7 @@ import { avisoDelTurno, avisoEnPalabras, motivoDelRecordatorio, porQueNoHayAviso
 import { turnoEnPie } from "@/lib/turnos";
 import { vocabulario } from "@/lib/presets";
 import { useIdioma } from "@/lib/useIdioma";
-import Icono from "./Icono";
+import { ConIcono } from "@/componentes/ui";
 
 // Cada estado con su color, su ícono y su palabra (cartilla, sección 02).
 const COMO_SE_VE = {
@@ -45,10 +45,7 @@ export default function AvisoDelTurno({ turno, cliente, rubro, recordatorioActiv
     const { icono, clase } = COMO_SE_VE[enPalabras.estado];
     return (
       <div data-aviso={enPalabras.estado} className="mt-1">
-        <p className={`flex items-start gap-1.5 text-etiqueta ${clase}`}>
-          <Icono nombre={icono} className="mt-0.5 size-5 shrink-0" />
-          <span>{enPalabras.frase}</span>
-        </p>
+        <ConIcono icono={icono} className={`gap-1.5 text-etiqueta ${clase}`}>{enPalabras.frase}</ConIcono>
         {enPalabras.estado === "fallido" && fichaDelCliente}
         {enPalabras.estado === "no_sale" && (
           <Link href="/negocio" className="inline-flex min-h-12 items-center font-bold text-azul">
@@ -66,19 +63,13 @@ export default function AvisoDelTurno({ turno, cliente, rubro, recordatorioActiv
   const falta = porQueNoHayAviso({ turno, cliente, rubro }, lang);
   if (falta?.motivo === "baja_de_avisos") {
     return (
-      <p data-aviso={falta.motivo} className="mt-1 flex items-start gap-1.5 text-etiqueta text-tinta-media">
-        <Icono nombre="whatsapp" className="mt-0.5 size-5 shrink-0" />
-        <span>{falta.frase}</span>
-      </p>
+      <ConIcono icono="cruz" data-aviso={falta.motivo} className="mt-1 gap-1.5 text-etiqueta text-tinta-media">{falta.frase}</ConIcono>
     );
   }
   if (falta) {
     return (
       <div data-aviso={falta.motivo} className="mt-1">
-        <p className="flex items-start gap-1.5 text-etiqueta text-espera">
-          <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-          <span>{falta.frase}</span>
-        </p>
+        <ConIcono icono="alerta" className="gap-1.5 text-etiqueta text-espera">{falta.frase}</ConIcono>
         {falta.motivo === "sin_telefono" && fichaDelCliente}
       </div>
     );

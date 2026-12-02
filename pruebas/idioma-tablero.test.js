@@ -97,14 +97,15 @@ test("todo destino de Navegacion.js es un módulo conocido o tiene su palabra pr
 
 // ---------- el Inicio ----------
 
-test("el catálogo del Inicio: castellano igual a las constantes, inglés completo y con los nombres de los módulos", () => {
+test("el catálogo del Inicio: castellano completo, inglés completo y con los nombres de los módulos", () => {
   for (const def of Object.values(CATALOGO)) {
     const delEs = traducirDelCatalogo(def);
-    assert.deepEqual(delEs, def, def.clave);
+    const textos = [delEs.nombre, delEs.queMuestra, ...(delEs.filtros ?? []).map((f) => f.palabra)];
+    assert.ok(textos.every((x) => !x.startsWith("inicio.")), `${def.clave}: falta en castellano`);
     const delEn = traducirDelCatalogo(def, tEn);
-    assert.notEqual(delEn.nombre, def.nombre, `${def.clave}: nombre en inglés`);
-    assert.notEqual(delEn.queMuestra, def.queMuestra, `${def.clave}: queMuestra en inglés`);
-    for (const f of delEn.filtros ?? []) assert.notEqual(f.palabra, def.filtros.find((x) => x.clave === f.clave).palabra, f.clave);
+    assert.notEqual(delEn.nombre, delEs.nombre, `${def.clave}: nombre en inglés`);
+    assert.notEqual(delEn.queMuestra, delEs.queMuestra, `${def.clave}: queMuestra en inglés`);
+    for (const f of delEn.filtros ?? []) assert.notEqual(f.palabra, delEs.filtros.find((x) => x.clave === f.clave).palabra, f.clave);
   }
   const modulo = { agenda: "agenda", inventario: "inventario", aprobar: "presupuesto", equipo: "equipo", clientes: "clientes", historial: "historial" };
   for (const [tarjeta, clave] of Object.entries(modulo)) {
@@ -234,6 +235,10 @@ test("cada error que arma datos.js existe en los dos idiomas y el castellano es 
     estado_sin_aviso: "El estado se cambió, pero no pudimos enviar el aviso por WhatsApp.",
     negocio_sin_base: "Tu negocio todavía no aparece en la base. Esperá unos segundos y volvé a entrar.",
     servidor_sin_leer: "No se pudo leer el servidor. Fijate la conexión y volvé a entrar.",
+    sin_api_contestar: "Por ahora no se puede contestar desde acá. Hablá con el negocio.",
+    sin_api_turno: "Por ahora no se puede pedir turno desde acá. Llamá al negocio.",
+    llave_vencida: "Pasó un rato desde que entraste. Volvé a poner tus datos.",
+    sin_almacenamiento: "Tu navegador no nos deja recordar que entraste. Probá abrir el link en otro navegador.",
   };
   for (const codigo of usados) {
     assert.equal(es.errores[codigo], viejo[codigo], `es.errores.${codigo}`);

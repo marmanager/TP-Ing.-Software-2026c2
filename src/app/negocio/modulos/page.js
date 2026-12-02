@@ -15,7 +15,6 @@
 // con qué módulos arranca un negocio como este.
 
 import { useState } from "react";
-import Link from "next/link";
 import { useDatos } from "@/lib/datos";
 import { useAuth } from "@/lib/auth";
 import { useTitulo } from "@/lib/useTitulo";
@@ -31,7 +30,7 @@ import {
 } from "@/lib/modulos";
 import { preset } from "@/lib/presets";
 import Icono from "@/componentes/Icono";
-import { Cargando, TituloPantalla } from "@/componentes/ui";
+import { Cargando, TituloPantalla, Volver } from "@/componentes/ui";
 
 export default function Modulos() {
   const datos = useDatos();
@@ -53,13 +52,7 @@ export default function Modulos() {
 
   return (
     <>
-      <Link
-        href="/negocio"
-        className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul"
-      >
-        <Icono nombre="volver" />
-        {t("negocio.volver")}
-      </Link>
+      <Volver href="/negocio">{t("negocio.volver")}</Volver>
 
       <TituloPantalla apoyo={t("negocio.modulos.apoyo")}>{t("negocio.modulosResumen.titulo")}</TituloPantalla>
 

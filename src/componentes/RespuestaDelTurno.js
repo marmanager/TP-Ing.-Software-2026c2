@@ -10,7 +10,7 @@
 
 import { respuestaDelTurno } from "@/lib/recordatorios";
 import { useIdioma } from "@/lib/useIdioma";
-import Icono from "./Icono";
+import { ConIcono } from "@/componentes/ui";
 
 // Cada respuesta con su color, su ícono y su palabra (cartilla, sección 02).
 const COMO_SE_VE = {
@@ -28,9 +28,6 @@ export default function RespuestaDelTurno({ turno, rubro, ahora }) {
   if (!respuesta) return null;
   const { icono, clase } = COMO_SE_VE[respuesta.estado];
   return (
-    <p data-respuesta={respuesta.estado} className={`mt-1 flex items-start gap-1.5 text-etiqueta ${clase}`}>
-      <Icono nombre={icono} className="mt-0.5 size-5 shrink-0" />
-      <span>{respuesta.frase}</span>
-    </p>
+    <ConIcono icono={icono} data-respuesta={respuesta.estado} className={`mt-1 gap-1.5 text-etiqueta ${clase}`}>{respuesta.frase}</ConIcono>
   );
 }
