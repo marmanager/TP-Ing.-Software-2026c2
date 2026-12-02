@@ -55,7 +55,9 @@ describe("Historia parcial: Sistema de presets", () => {
 
   it("AC8: bloquea el cambio de rubro después del primer caso", async () => {
     await entrar("/negocio");
-    await verTexto("Queda fijo desde que abriste el primer caso");
+    // Con el primer caso la sección del rubro se va entera: no hay nada que cambiar.
+    await verTexto("Taller Sur");
+    await noVerTexto("El rubro de tu negocio");
     await noVerTexto("Cambiar el rubro");
   });
 
