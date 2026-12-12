@@ -237,7 +237,7 @@ export function AuthProvider({ children }) {
             ok: false,
             error: {
               codigo: "sin_api_crear",
-              mensaje: "Para crear una cuenta hace falta que el sistema esté conectado a la API.",
+              mensaje: "Ahora no se pueden crear cuentas: la aplicación no está funcionando. Probá más tarde.",
             },
           };
         const r = await mandar("/cuentas", { nombre, email, telefono, contrasena });
@@ -261,7 +261,7 @@ export function AuthProvider({ children }) {
             ok: false,
             error: {
               codigo: "sin_api_entrar",
-              mensaje: "Para iniciar sesión hace falta que el sistema esté conectado a la API.",
+              mensaje: "Ahora no se puede iniciar sesión: la aplicación no está funcionando. Probá más tarde.",
             },
           };
         const r = await mandar("/sesiones", { email, contrasena });
@@ -287,7 +287,7 @@ export function AuthProvider({ children }) {
             ok: false,
             error: {
               codigo: "sin_api_google",
-              mensaje: "Para entrar con Google hace falta que el sistema esté conectado a la API.",
+              mensaje: "Ahora no se puede entrar con Google: la aplicación no está funcionando. Probá más tarde.",
             },
           };
         const r = await mandar("/sesiones/google", {});
@@ -311,7 +311,7 @@ export function AuthProvider({ children }) {
             ok: false,
             error: {
               codigo: "sin_api_recuperar",
-              mensaje: "Para recuperar la contraseña hace falta que el sistema esté conectado a la API.",
+              mensaje: "Ahora no se puede recuperar la contraseña: la aplicación no está funcionando. Probá más tarde.",
             },
           };
         await mandar("/sesiones/recuperar", { email });
@@ -445,7 +445,7 @@ export function AuthProvider({ children }) {
             ok: false,
             error: {
               codigo: "sin_api_invitacion",
-              mensaje: "Para usar una invitación hace falta que el sistema esté conectado a la API.",
+              mensaje: "Ahora no se puede usar la invitación: la aplicación no está funcionando. Probá más tarde.",
             },
           };
         }

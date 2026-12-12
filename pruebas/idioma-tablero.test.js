@@ -233,7 +233,7 @@ test("cada error que arma datos.js existe en los dos idiomas y el castellano es 
     paso_no_aprobado: "Sólo se marca lo que el cliente aprobó.",
     estado_sin_aviso: "El estado se cambió, pero no pudimos enviar el aviso por WhatsApp.",
     negocio_sin_base: "Tu negocio todavía no aparece en la base. Esperá unos segundos y volvé a entrar.",
-    servidor_sin_leer: "No se pudo leer el servidor. Fijate la conexión y volvé a entrar.",
+    servidor_sin_leer: "No pudimos conectarnos. Fijate que tengas internet y volvé a entrar.",
   };
   for (const codigo of usados) {
     assert.equal(es.errores[codigo], viejo[codigo], `es.errores.${codigo}`);
