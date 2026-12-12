@@ -122,7 +122,7 @@ export async function api(
       ok: false,
       error: {
         codigo: "sin_api",
-        mensaje: "La aplicación todavía no está conectada al servidor. Avisale a quien la configuró.",
+        mensaje: "La aplicación no está funcionando en este momento. Probá más tarde o avisale a quien te la instaló.",
       },
     };
   }

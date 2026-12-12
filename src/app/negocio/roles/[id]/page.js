@@ -50,6 +50,9 @@ export default function EditarRol() {
   const [permisos, setPermisos] = useState([]);
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  // Borrar un rol no tiene vuelta: primero se pregunta (auditoría, H5).
+  const [confirmandoBorrar, setConfirmandoBorrar] = useState(false);
+  const [borrando, setBorrando] = useState(false);
 
   const sinRoles = !datos.roles;
   useEffect(() => {
@@ -108,9 +111,14 @@ export default function EditarRol() {
 
   async function eliminar() {
     setError(null);
+    setBorrando(true);
     const r = await datos.borrarRol(id);
+    setBorrando(false);
     if (r.ok) router.push("/negocio/roles");
-    else setError(r.error);
+    else {
+      setConfirmandoBorrar(false);
+      setError(r.error);
+    }
   }
 
   return (
@@ -189,15 +197,38 @@ export default function EditarRol() {
 
       {!soloLectura && (
         <>
-          {!nuevo && (
+          {!nuevo && !confirmandoBorrar && (
             <Boton
+              variante="peligro"
               icono="tacho"
-              onClick={eliminar}
+              onClick={() => setConfirmandoBorrar(true)}
               className="mb-8"
               motivo={rol.personas > 0 ? t("negocio.roles.asignado", { n: rol.personas }) : null}
             >
               {t("negocio.roles.eliminar")}
             </Boton>
+          )}
+          {!nuevo && confirmandoBorrar && (
+            <div role="alertdialog" aria-labelledby="borrar-rol-pregunta" className="mb-8 rounded-campo bg-superficie p-4">
+              <p id="borrar-rol-pregunta" className="font-bold text-cuerpo">
+                {t("negocio.roles.borrarPregunta", { nombre: nombreDelRol(rol, t) })}
+              </p>
+              <p className="mt-1 text-tinta-media">{t("negocio.roles.borrarTexto")}</p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Boton
+                  variante="peligro"
+                  icono="tacho"
+                  onClick={eliminar}
+                  motivo={borrando ? t("negocio.roles.borrando") : null}
+                  data-testid="rol-borrar-si"
+                >
+                  {t("negocio.roles.siBorrar")}
+                </Boton>
+                <Boton variante="neutro" onClick={() => setConfirmandoBorrar(false)} disabled={borrando}>
+                  {t("negocio.roles.noBorrar")}
+                </Boton>
+              </div>
+            </div>
           )}
           <BotonPrincipalFijo
             onClick={guardar}

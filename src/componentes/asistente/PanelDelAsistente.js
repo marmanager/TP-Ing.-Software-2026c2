@@ -184,6 +184,9 @@ function Conversacion({ completo, alEmpezarDeNuevo }) {
     mandarMensaje, aplicar, descartar, agregarEcuacion, agregarTodas,
   } = useAsistente();
   const [borrador, setBorrador] = useState("");
+  // Empezar de nuevo borra la conversación sin vuelta: se pregunta antes
+  // (auditoría, H3).
+  const [confirmarNueva, setConfirmarNueva] = useState(false);
   const lista = useRef(null);
   const campo = useRef(null);
 
@@ -353,13 +356,34 @@ function Conversacion({ completo, alEmpezarDeNuevo }) {
             <p id="ayuda-asistente" className="text-apoyo text-tinta-suave">
               {t("asistente.escribirAyuda")}
             </p>
-            {alEmpezarDeNuevo && (
+            {alEmpezarDeNuevo && confirmarNueva && (
+              <div role="alertdialog" aria-labelledby="pregunta-conversacion-nueva" className="flex flex-wrap items-center gap-x-3">
+                <span id="pregunta-conversacion-nueva" className="text-apoyo font-bold">{t("asistente.nuevaPregunta")}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmarNueva(false);
+                    alEmpezarDeNuevo();
+                    campo.current?.focus();
+                  }}
+                  disabled={pensando}
+                  className="flex min-h-10 cursor-pointer items-center text-apoyo font-bold text-rojo underline-offset-2 hover:underline disabled:cursor-default disabled:text-tinta-suave"
+                >
+                  {t("asistente.siNueva")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmarNueva(false)}
+                  className="flex min-h-10 cursor-pointer items-center text-apoyo font-bold text-azul underline-offset-2 hover:underline"
+                >
+                  {t("asistente.noNueva")}
+                </button>
+              </div>
+            )}
+            {alEmpezarDeNuevo && !confirmarNueva && (
               <button
                 type="button"
-                onClick={() => {
-                  alEmpezarDeNuevo();
-                  campo.current?.focus();
-                }}
+                onClick={() => setConfirmarNueva(true)}
                 disabled={pensando}
                 className="flex min-h-10 cursor-pointer items-center gap-1.5 text-apoyo font-bold text-azul underline-offset-2 hover:underline disabled:cursor-default disabled:text-tinta-suave"
               >
