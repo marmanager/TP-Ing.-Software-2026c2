@@ -27,6 +27,8 @@ export default function DesplegableVistaMaestra({ id }) {
   const [error, setError] = useState(null);
   const [arrastrado, setArrastrado] = useState(null);
   const [grupoEditado, setGrupoEditado] = useState(null); // { id|null, nombre, negocios }
+  // Borrar un grupo no tiene vuelta: primero se pregunta (auditoría, H5).
+  const [confirmandoBorrar, setConfirmandoBorrar] = useState(false);
   // Una sola escritura a la vez: si dos viajaran juntas, la que llega última
   // pisaría a la otra con una vista vieja. El ref frena el doble toque antes
   // de que React llegue a apagar los botones.
@@ -72,7 +74,11 @@ export default function DesplegableVistaMaestra({ id }) {
     terminarGrupo(gid ? await cambiarGrupo(gid, { nombre, negocios }, token) : await crearGrupo({ nombre, negocios }, token));
   });
 
-  const quitarGrupo = (gid) => una(async () => terminarGrupo(await borrarGrupo(gid, token)));
+  const quitarGrupo = (gid) => una(async () => {
+    const r = await borrarGrupo(gid, token);
+    setConfirmandoBorrar(false);
+    terminarGrupo(r);
+  });
 
   if (!vista) {
     return (
@@ -106,7 +112,7 @@ export default function DesplegableVistaMaestra({ id }) {
                   </Interruptor>
                 </div>
                 <button type="button" aria-disabled={guardando || undefined} className={`min-h-12 px-2 text-apoyo font-bold text-azul${guardando ? " opacity-40" : ""}`}
-                  onClick={() => !guardando && setGrupoEditado({ id: g.id, nombre: g.nombre, negocios: g.negocios })}>
+                  onClick={() => { if (guardando) return; setConfirmandoBorrar(false); setGrupoEditado({ id: g.id, nombre: g.nombre, negocios: g.negocios }); }}>
                   {t("vistaMaestra.desplegable.cambiarGrupo")}
                 </button>
               </li>
@@ -138,17 +144,34 @@ export default function DesplegableVistaMaestra({ id }) {
                 {n.nombre}
               </label>
             ))}
+            {confirmandoBorrar ? (
+              <div role="alertdialog" aria-labelledby={`${id}-borrar-pregunta`} className="rounded-campo bg-superficie p-4">
+                <p id={`${id}-borrar-pregunta`} className="font-bold">
+                  {t("vistaMaestra.desplegable.borrarGrupoPregunta", { nombre: grupoEditado.nombre })}
+                </p>
+                <p className="mt-1 text-tinta-media">{t("vistaMaestra.desplegable.borrarGrupoTexto")}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Boton variante="peligro" icono="tacho" onClick={() => quitarGrupo(grupoEditado.id)} motivo={guardando ? t("vistaMaestra.desplegable.guardando") : undefined}>
+                    {t("vistaMaestra.desplegable.siBorrarGrupo")}
+                  </Boton>
+                  <Boton variante="neutro" onClick={() => setConfirmandoBorrar(false)} disabled={guardando}>
+                    {t("vistaMaestra.desplegable.noBorrarGrupo")}
+                  </Boton>
+                </div>
+              </div>
+            ) : (
             <div className="flex flex-wrap gap-2">
               <Boton onClick={guardarGrupo} motivo={guardando ? t("vistaMaestra.desplegable.guardando") : grupoEditado.nombre.trim() ? undefined : t("vistaMaestra.desplegable.nombreGrupo")}>
                 {t("vistaMaestra.desplegable.guardarGrupo")}
               </Boton>
               {grupoEditado.id && (
-                <Boton icono="tacho" onClick={() => quitarGrupo(grupoEditado.id)} motivo={guardando ? t("vistaMaestra.desplegable.guardando") : undefined}>
+                <Boton variante="peligro" icono="tacho" onClick={() => setConfirmandoBorrar(true)} motivo={guardando ? t("vistaMaestra.desplegable.guardando") : undefined}>
                   {t("vistaMaestra.desplegable.borrarGrupo")}
                 </Boton>
               )}
-              <Boton onClick={() => setGrupoEditado(null)}>{t("vistaMaestra.desplegable.cerrar")}</Boton>
+              <Boton onClick={() => { setConfirmandoBorrar(false); setGrupoEditado(null); }}>{t("vistaMaestra.desplegable.cerrar")}</Boton>
             </div>
+            )}
           </div>
         ) : (
           <Boton icono="mas" className="mt-2" motivo={guardando ? t("vistaMaestra.desplegable.guardando") : undefined} onClick={() => setGrupoEditado({ id: null, nombre: "", negocios: [] })}>
