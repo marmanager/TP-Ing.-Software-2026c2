@@ -23,8 +23,9 @@ import {
   pedidosDeIngreso,
   rechazarPedido,
 } from "@/lib/equipo";
+import { linkDeWhatsApp } from "@/lib/seguimiento";
 import Icono from "./Icono";
-import { Boton, ErrorGeneral, Tarjeta, TituloSeccion } from "./ui";
+import { Boton, Confirmar, ErrorGeneral, Tarjeta, TituloSeccion } from "./ui";
 
 export default function SumarAlEquipo() {
   const { idioma, locale, t } = useIdioma();
@@ -162,24 +163,18 @@ export default function SumarAlEquipo() {
             </p>
             <p className="mt-1 text-tinta-media">{t("equipo.sumar.vence", { cuando: fechaEnFrase(link.vence_en) })}</p>
             {confirmandoCambio ? (
-              <div className="mt-4 rounded-tarjeta bg-superficie p-4">
-                <p className="font-bold">{t("equipo.sumar.cambiarPregunta")}</p>
-                <p className="mt-1 max-w-[65ch] text-tinta-media">
-                  {t("equipo.sumar.cambiarAviso")}
-                </p>
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <Boton variante="peligro" motivo={ocupado ? t("equipo.sumar.cambiando") : null} onClick={cambiarLink} data-testid="equipo-link-cambiar-confirmar">
-                    {t("equipo.sumar.siCambiar")}
-                  </Boton>
-                  <Boton variante="plano" disabled={ocupado} onClick={() => setConfirmandoCambio(false)}>
-                    {t("equipo.sumar.dejarComoEsta")}
-                  </Boton>
-                </div>
-              </div>
+              <Confirmar pregunta={t("equipo.sumar.cambiarPregunta")} texto={t("equipo.sumar.cambiarAviso")}>
+                <Boton variante="peligro" motivo={ocupado ? t("equipo.sumar.cambiando") : null} onClick={cambiarLink} data-testid="equipo-link-cambiar-confirmar">
+                  {t("equipo.sumar.siCambiar")}
+                </Boton>
+                <Boton variante="plano" disabled={ocupado} onClick={() => setConfirmandoCambio(false)}>
+                  {t("equipo.sumar.dejarComoEsta")}
+                </Boton>
+              </Confirmar>
             ) : (
               <div className="mt-4 flex flex-wrap gap-3">
                 <a
-                  href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`}
+                  href={linkDeWhatsApp(mensaje)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-campo border-2 border-azul bg-tarjeta px-6 font-bold text-cuerpo text-azul hover:bg-azul-claro"

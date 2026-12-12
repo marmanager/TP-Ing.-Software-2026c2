@@ -16,30 +16,10 @@ import { ACENTOS } from "./tema.js";
 // "modulo" es el módulo sin el cual la sección no tiene sentido: sin Agenda
 // no hay turnos que sacar ni que mostrar.
 export const SECCIONES = [
-  {
-    clave: "negocio",
-    nombre: "El negocio",
-    queMuestra: "Tu nombre, tu teléfono, tus horarios y un botón para escribirte por WhatsApp.",
-    modulo: null,
-  },
-  {
-    clave: "sacar_turno",
-    nombre: "Sacar turno",
-    queMuestra: "Los días y horarios que te quedan libres, para que el cliente se anote solo.",
-    modulo: "agenda",
-  },
-  {
-    clave: "mis_casos",
-    nombre: "Mis casos",
-    queMuestra: "Los casos abiertos del cliente, con cómo viene cada uno.",
-    modulo: null,
-  },
-  {
-    clave: "mis_turnos",
-    nombre: "Mis turnos",
-    queMuestra: "Los próximos turnos que sacó el cliente.",
-    modulo: "agenda",
-  },
+  { clave: "negocio", modulo: null },
+  { clave: "sacar_turno", modulo: "agenda" },
+  { clave: "mis_casos", modulo: null },
+  { clave: "mis_turnos", modulo: "agenda" },
 ];
 
 // Los textos fijos de la landing (etiquetas de sección, colores, tipografías)
@@ -48,24 +28,24 @@ export const SECCIONES = [
 // negocio escribió (nombre, descripción, teléfono) no pasa por acá.
 export const traducirSeccion = (s, t = tCastellano) => ({
   ...s,
-  nombre: t(`landing.secciones.${s.clave}.nombre`, {}, s.nombre),
-  queMuestra: t(`landing.secciones.${s.clave}.queMuestra`, {}, s.queMuestra),
+  nombre: t(`landing.secciones.${s.clave}.nombre`),
+  queMuestra: t(`landing.secciones.${s.clave}.queMuestra`),
 });
 
 export const traducirParte = (p, t = tCastellano) => ({
   ...p,
-  nombre: t(`landing.partes.${p.clave}.nombre`, {}, p.nombre),
-  ayuda: t(`landing.partes.${p.clave}.ayuda`, {}, p.ayuda),
+  nombre: t(`landing.partes.${p.clave}.nombre`),
+  ayuda: t(`landing.partes.${p.clave}.ayuda`),
 });
 
-export const nombreDeFuente = (f, t = tCastellano) => t(`landing.fuentes.${f.clave}`, {}, f.nombre);
+export const nombreDeFuente = (f, t = tCastellano) => t(`landing.fuentes.${f.clave}`);
 
 // Los cuatro colores que elige el negocio, cada uno con el de su texto.
 export const PARTES = [
-  { clave: "fondo", nombre: "Fondo", ayuda: "El color de toda la página." },
-  { clave: "cajas", nombre: "Cajas", ayuda: "Donde va cada sección y cada dato." },
-  { clave: "botones", nombre: "Botones", ayuda: "Lo que se toca: botones y links." },
-  { clave: "acento", nombre: "Acento", ayuda: "Las marcas que llaman la atención, como el estado de un caso." },
+  { clave: "fondo" },
+  { clave: "cajas" },
+  { clave: "botones" },
+  { clave: "acento" },
 ];
 
 // Los colores que se pueden elegir en cada parte, como en el Tema de Mi perfil:
@@ -104,11 +84,11 @@ export const nombreDeMuestra = (m, t = tCastellano) => t(`landing.paleta.${m.cla
 // "fabrica" es la de la app: Figtree en los títulos y Source Sans 3 en el
 // texto. Las otras van en toda la página (src/componentes/landing/fuentes.js).
 export const FUENTES = [
-  { clave: "fabrica", nombre: "La de la app" },
-  { clave: "nunito", nombre: "Nunito" },
-  { clave: "montserrat", nombre: "Montserrat" },
-  { clave: "lora", nombre: "Lora" },
-  { clave: "merriweather", nombre: "Merriweather" },
+  { clave: "fabrica" },
+  { clave: "nunito" },
+  { clave: "montserrat" },
+  { clave: "lora" },
+  { clave: "merriweather" },
 ];
 
 // La tinta de la app y el blanco: entre los dos sale el texto recomendado.

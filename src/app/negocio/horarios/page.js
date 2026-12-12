@@ -14,7 +14,6 @@
 // "Mi negocio", no desde la navegación: el menú es para trabajar.
 
 import { useState } from "react";
-import Link from "next/link";
 import { useDatos } from "@/lib/datos";
 import { useAuth } from "@/lib/auth";
 import { useTitulo } from "@/lib/useTitulo";
@@ -36,6 +35,7 @@ import {
   problemasDeHorarios,
 } from "@/lib/horarios";
 import Icono from "@/componentes/Icono";
+import { comoHora } from "@/componentes/CalendarioDeTurnos";
 import Frase from "@/componentes/Frase";
 import LinkCompartido from "@/componentes/LinkCompartido";
 import {
@@ -44,10 +44,10 @@ import {
   Tarjeta,
   TituloPantalla,
   TituloSeccion,
+  Volver,
+  ConIcono,
+  Opcion,
 } from "@/componentes/ui";
-
-const comoHora = (fecha) =>
-  `${fecha.getHours()}:${String(fecha.getMinutes()).padStart(2, "0")}`;
 
 // Las palabras del link para pedir turno. El bloque en sí es el de
 // LinkCompartido, el mismo del editor de la landing. El mensaje de WhatsApp lo
@@ -112,13 +112,7 @@ export default function Horarios() {
 
   return (
     <>
-      <Link
-        href="/negocio"
-        className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul"
-      >
-        <Icono nombre="volver" />
-        {t("negocio.volver")}
-      </Link>
+      <Volver href="/negocio">{t("negocio.volver")}</Volver>
 
       <TituloPantalla apoyo={t("negocio.horarios.apoyo")}>
         {t("negocio.horarios.titulo")}
@@ -150,10 +144,7 @@ export default function Horarios() {
         <>
           {!guardado && !editando && (
             <Tarjeta className="mb-8">
-              <p className="flex items-start gap-2 font-bold text-cuerpo text-espera">
-                <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-                <span>{t("negocio.horarios.sinConfigTitulo")}</span>
-              </p>
+              <ConIcono icono="alerta" grande className="gap-2 font-bold text-cuerpo text-espera">{t("negocio.horarios.sinConfigTitulo")}</ConIcono>
               <p className="mt-2 max-w-[65ch] text-tinta-media">
                 {t("negocio.horarios.sinConfigTexto")}
               </p>
@@ -174,23 +165,13 @@ export default function Horarios() {
                     const puesto = (actual?.dias ?? []).includes(d.clave);
                     return (
                       <li key={d.clave}>
-                        <button
-                          type="button"
-                          aria-pressed={puesto}
-                          onClick={() => alternarDia(d.clave)}
-                          className={[
-                            "flex min-h-12 cursor-pointer items-center gap-2 rounded-campo border-2 px-4 font-bold text-cuerpo",
-                            puesto
-                              ? "border-azul bg-azul-claro text-azul"
-                              : "border-borde-fuerte bg-tarjeta text-tinta hover:bg-superficie",
-                          ].join(" ")}
-                        >
+                        <Opcion marcada={puesto} onClick={() => alternarDia(d.clave)}>
                           {/* Tilde y palabra, no sólo el color: en blanco y
                               negro se tiene que seguir entendiendo cuáles
                               están puestos (cartilla, 02). */}
                           <Icono nombre={puesto ? "listo" : "circulo"} className="size-5" />
                           {nombreDelDia(d.diaJs, locale)}
-                        </button>
+                        </Opcion>
                       </li>
                     );
                   })}
@@ -414,20 +395,9 @@ function Elegir({ opciones, valor, alElegir }) {
         const puesta = o.valor === valor;
         return (
           <li key={o.valor}>
-            <button
-              type="button"
-              aria-pressed={puesta}
-              onClick={() => alElegir(o.valor)}
-              className={[
-                "flex min-h-12 cursor-pointer items-center gap-2 rounded-campo border-2 px-4 font-bold text-cuerpo",
-                puesta
-                  ? "border-azul bg-azul-claro text-azul"
-                  : "border-borde-fuerte bg-tarjeta text-tinta hover:bg-superficie",
-              ].join(" ")}
-            >
-              {puesta && <Icono nombre="listo" className="size-5" />}
+            <Opcion marcada={puesta} tilde onClick={() => alElegir(o.valor)}>
               {o.palabra}
-            </button>
+            </Opcion>
           </li>
         );
       })}

@@ -11,10 +11,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { arrastrar } from "@/lib/arrastrar";
 import { useIdioma } from "@/lib/useIdioma";
 import { delSelector, hayUrgencia, negocioDelAtajo, verVistaMaestra } from "@/lib/vista-maestra";
 import Icono from "./Icono";
-import { ErrorGeneral } from "./ui";
+import { AvatarNegocio, ErrorGeneral } from "./ui";
 import { useAsistente } from "./asistente/ContextoAsistente";
 
 // El ancho de la pantalla sin la barra de desplazamiento: contra eso se mide
@@ -120,27 +121,22 @@ export default function SelectorDeVistaMaestra() {
     let cuadro = 0;
     setLugar(ultimo);
     setArrastrando(true);
-    document.body.style.userSelect = "none";
-    document.body.style.cursor = "grabbing";
-    const mover = (ev) => {
-      ultimo = acomodar(anchoVisible() - ev.clientX + dx, ev.clientY - dy);
-      cancelAnimationFrame(cuadro);
-      cuadro = requestAnimationFrame(() => {
-        el.style.right = `${ultimo.right}px`;
-        el.style.top = `${ultimo.top}px`;
-      });
-    };
-    const soltar = () => {
-      cancelAnimationFrame(cuadro);
-      document.body.style.userSelect = "";
-      document.body.style.cursor = "";
-      window.removeEventListener("pointermove", mover);
-      window.removeEventListener("pointerup", soltar);
-      setArrastrando(false);
-      setLugar(ultimo);
-    };
-    window.addEventListener("pointermove", mover);
-    window.addEventListener("pointerup", soltar);
+    arrastrar(
+      "grabbing",
+      (ev) => {
+        ultimo = acomodar(anchoVisible() - ev.clientX + dx, ev.clientY - dy);
+        cancelAnimationFrame(cuadro);
+        cuadro = requestAnimationFrame(() => {
+          el.style.right = `${ultimo.right}px`;
+          el.style.top = `${ultimo.top}px`;
+        });
+      },
+      () => {
+        cancelAnimationFrame(cuadro);
+        setArrastrando(false);
+        setLugar(ultimo);
+      },
+    );
   };
 
   const alTeclado = (e) => {
@@ -178,13 +174,7 @@ export default function SelectorDeVistaMaestra() {
             aca ? "bg-azul-claro font-bold text-azul" : "text-tinta-media hover:bg-superficie",
           ].join(" ")}
         >
-          {n.foto ? (
-            <img src={n.foto} alt="" className="size-9 shrink-0 rounded-campo object-cover" />
-          ) : (
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-campo bg-azul text-white">
-              <Icono nombre="tienda" />
-            </span>
-          )}
+          <AvatarNegocio negocio={n} className="size-9" />
           <span className="max-w-40 truncate">{n.nombre}</span>
           {hayUrgencia(u) && (
             <span className="flex items-center text-rojo">

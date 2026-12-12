@@ -17,13 +17,13 @@ import { useIdioma } from "@/lib/useIdioma";
 import { presentacion } from "@/lib/inventario";
 import {
   casosPorAprobar,
+  ESTADOS,
   estaAbierto,
   ORDEN_ESTADOS,
   queFalta,
   pesos,
   quienLoTiene,
 } from "@/lib/estados";
-import { ESTADOS } from "@/lib/estados";
 import { mayuscula, vocabulario } from "@/lib/presets";
 import { presentacionEstado } from "@/lib/presentacion-estados";
 import { horaYMinutos, diaLargo, cuando } from "@/lib/fechas";
@@ -58,7 +58,8 @@ function Fila({ href, children }) {
 
 // "clave" es inicio.ymas.<clave> (casos, turnos...); "palabra" es articulo.palabra
 // del rubro: en castellano va siempre en plural, como estaba; en inglés concuerda con la cantidad.
-function YMas({ cuantos, href, clave, palabra }) {
+// "texto" es la frase ya armada, para quien tiene la suya.
+function YMas({ cuantos, href, clave, palabra, texto }) {
   const { idioma, t } = useIdioma();
   if (cuantos <= 0) return null;
   return (
@@ -68,7 +69,7 @@ function YMas({ cuantos, href, clave, palabra }) {
         className="flex min-h-12 items-center gap-2 px-4 font-bold text-azul sm:px-6"
       >
         <Icono nombre="mas" className="size-5" />
-        {palabra ? t("inicio.ymas.palabra", { n: cuantos, palabra: idioma === "es" ? palabra(2) : palabra(cuantos) }) : t(`inicio.ymas.${clave}`, { n: cuantos })}
+        {texto ?? (palabra ? t("inicio.ymas.palabra", { n: cuantos, palabra: idioma === "es" ? palabra(2) : palabra(cuantos) }) : t(`inicio.ymas.${clave}`, { n: cuantos }))}
       </Link>
     </li>
   );
@@ -621,14 +622,7 @@ function CuerpoRespuestas({ filas: renglones }) {
       ))}
       {/* "Ver todo" ya está arriba, en el título del módulo: abajo, sólo
           cuántos quedaron afuera. */}
-      {resto > 0 && (
-        <li className="border-t border-borde">
-          <Link href="/respuestas" className="flex min-h-12 items-center gap-2 px-4 font-bold text-azul sm:px-6">
-            <Icono nombre="mas" className="size-5" />
-            {t("respuestas.ymas", { n: resto })}
-          </Link>
-        </li>
-      )}
+      <YMas cuantos={resto} href="/respuestas" texto={t("respuestas.ymas", { n: resto })} />
     </ul>
   );
 }

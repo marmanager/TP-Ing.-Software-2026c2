@@ -369,15 +369,6 @@ export const categoriasDe = (rubro, idioma = "es") => preset(rubro, idioma).cate
 export const mayuscula = (texto) =>
   texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
 
-// El "qué falta" de un caso, en el idioma de su rubro.
-//
-// A diferencia de las etiquetas, este texto NO se recalcula al mostrarlo:
-// queda guardado en el caso. Por eso tiene que escribirse desde acá y no a
-// mano en cada pantalla, o un negocio de medicina termina con casos que
-// dicen "Está en el taller".
-//
-// "esperando" es el único que no sale de acá: depende de qué se está
-// esperando —un repuesto, el sí del cliente— y lo escribe quien lo produce.
 // Lo que le dice el link de seguimiento al cliente cuando el rubro no trae
 // textos propios, como "personalizable". Que el negocio los pueda cambiar
 // todavía no existe (sistema-presets.e2e.js, AC5). No nombran ninguna cosa

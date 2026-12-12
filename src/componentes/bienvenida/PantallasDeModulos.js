@@ -9,6 +9,7 @@
 
 import Icono from "@/componentes/Icono";
 import { SUBMODULOS, traducirModulo } from "@/lib/modulos";
+import { mayuscula } from "@/lib/presets";
 import { estadoDeTurno } from "@/lib/turnos";
 
 const SOLAPA = "inline-flex h-10 items-center rounded-full px-3.5 text-etiqueta font-bold";
@@ -56,9 +57,7 @@ const TURNOS = [
 ];
 
 // "lo pidió por el link" va en la app después de un " · ": acá va solo.
-const conMayuscula = (s, locale) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
-
-function Agenda({ t, P, locale }) {
+function Agenda({ t, P }) {
   return (
     <>
       <Solapas nombres={[pantalla("turnos", t), pantalla("calendario", t)]} />
@@ -74,7 +73,7 @@ function Agenda({ t, P, locale }) {
             <span>
               <span className="block text-cuerpo font-bold">{t(turno.que)}</span>
               <span className="block text-apoyo text-tinta-suave">
-                {turno.porLink ? conMayuscula(t("agenda.pidioPorLink"), locale) : turno.quien}
+                {turno.porLink ? mayuscula(t("agenda.pidioPorLink")) : turno.quien}
               </span>
             </span>
             <span className={`col-start-2 inline-flex items-center gap-1.5 text-etiqueta font-bold md:col-start-auto ${estado.texto}`}>

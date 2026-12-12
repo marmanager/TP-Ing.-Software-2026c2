@@ -13,7 +13,6 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import Link from "next/link";
 import { useDatos } from "@/lib/datos";
 import { useAuth } from "@/lib/auth";
 import { useTitulo } from "@/lib/useTitulo";
@@ -35,11 +34,10 @@ import {
   traducirParte,
 } from "@/lib/landing";
 import { horariosListos, normalizarHorarios } from "@/lib/horarios";
-import Icono from "@/componentes/Icono";
 import LinkCompartido from "@/componentes/LinkCompartido";
 import { FUENTES_LANDING } from "@/componentes/landing/fuentes";
 import VistaPrevia from "@/componentes/landing/VistaPrevia";
-import { Boton, Cargando, Tarjeta, TituloPantalla, TituloSeccion } from "@/componentes/ui";
+import { Boton, Cargando, Tarjeta, TituloPantalla, TituloSeccion, Volver, ConIcono } from "@/componentes/ui";
 import { Grupo, Muestra, Opcion } from "@/app/perfil/Tema";
 
 // Las palabras del link de la landing. El bloque en sí es el de
@@ -111,13 +109,7 @@ export default function EditorDeLanding() {
 
   return (
     <>
-      <Link
-        href="/negocio"
-        className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul"
-      >
-        <Icono nombre="volver" />
-        {t("negocio.volver")}
-      </Link>
+      <Volver href="/negocio">{t("negocio.volver")}</Volver>
 
       <TituloPantalla apoyo={t("landing.editor.apoyo")}>
         {t("negocio.landing.titulo")}
@@ -223,10 +215,7 @@ export default function EditorDeLanding() {
                           botones y sobre las cajas: un botón claro deja los
                           links ilegibles aunque su propio texto se lea. */}
                       {p.clave === "botones" && !seLee(actual.colores.cajas.color, color) && (
-                        <p className="mt-3 flex items-start gap-2 font-bold text-rojo">
-                          <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-                          <span>{t("landing.editor.linksCuestaLeer")}</span>
-                        </p>
+                        <ConIcono icono="alerta" grande className="mt-3 gap-2 font-bold text-rojo">{t("landing.editor.linksCuestaLeer")}</ConIcono>
                       )}
                     </div>
                   );
@@ -258,10 +247,7 @@ export default function EditorDeLanding() {
             </Tarjeta>
 
             {error && (
-              <p role="alert" className="mb-4 flex items-start gap-2 font-bold text-rojo">
-                <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-                <span>{textoDeError(t, error)}</span>
-              </p>
+              <ConIcono icono="alerta" grande role="alert" className="mb-4 gap-2 font-bold text-rojo">{textoDeError(t, error)}</ConIcono>
             )}
             <div className="flex flex-wrap gap-3">
               <Boton

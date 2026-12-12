@@ -461,8 +461,6 @@ export function filtrarBiblioteca(categorias, { busqueda = "", categoria = "" } 
 export const yaGuardada = (plantilla, ecuaciones = []) =>
   ecuaciones.find((ecuacion) => mismaExpresion(ecuacion.formula, plantilla.formula)) ?? null;
 
-const idNuevo = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
-
 // Lo que se manda a crearEcuacion: cada variable con un id propio, porque las
 // variables de dos ecuaciones guardadas no pueden compartirlo.
 export const paraGuardar = (plantilla) => ({
@@ -471,7 +469,7 @@ export const paraGuardar = (plantilla) => ({
   descripcion: plantilla.descripcion,
   categoria: plantilla.categoria,
   unidad_resultado: plantilla.unidad_resultado,
-  variables: plantilla.variables.map((variable) => ({ ...variable, id: idNuevo() })),
+  variables: plantilla.variables.map((variable) => ({ ...variable, id: crypto.randomUUID() })),
   dependencias: [],
 });
 

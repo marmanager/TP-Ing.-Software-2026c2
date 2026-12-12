@@ -5,6 +5,7 @@ import Frase from "@/componentes/Frase";
 import { DIAS, cortoDelDia, normalizarHorarios } from "@/lib/horarios";
 import { useIdioma } from "@/lib/useIdioma";
 import { linkDeLlamada, linkDeWhatsAppA } from "@/lib/seguimiento";
+import { ConIcono } from "@/componentes/ui";
 
 // "El negocio", en la landing: lo que cuenta de sí, dónde queda, cuándo
 // atiende y cómo hablarle. El nombre no se repite: ya es el título de la
@@ -48,9 +49,7 @@ export default function SeccionNegocio({ negocio, horarios }) {
       )}
 
       {dias.length > 0 && (
-        <p className="mt-4 flex items-start gap-2 text-tinta-media">
-          <Icono nombre="reloj" className="mt-0.5 size-5 shrink-0" />
-          <span>
+        <ConIcono icono="reloj" className="mt-4 gap-2 text-tinta-media">
             <Frase
               texto={
                 h.corte
@@ -64,8 +63,7 @@ export default function SeccionNegocio({ negocio, horarios }) {
               }
               partes={{ dias: <span className="font-bold text-tinta">{dias.join(" · ")}</span> }}
             />
-          </span>
-        </p>
+          </ConIcono>
       )}
 
       {llamada && (

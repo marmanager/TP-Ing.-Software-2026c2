@@ -32,7 +32,7 @@ import { saldoDelCaso } from "@/lib/cobros";
 import { lineaDelCaso, subtituloDelCaso, tituloDelCaso } from "@/lib/nombres";
 import ChipEstado from "@/componentes/ChipEstado";
 import Icono from "@/componentes/Icono";
-import { Boton, Cargando, Tarjeta, TituloSeccion, Vacio } from "@/componentes/ui";
+import { Boton, Cargando, Tarjeta, TituloSeccion, Vacio, Volver, ConIcono } from "@/componentes/ui";
 import CampoTelefono, { useTelefono } from "@/componentes/CampoTelefono";
 import ConversacionDelCliente from "@/componentes/ConversacionDelCliente";
 import CanalDelCliente from "@/componentes/CanalDelCliente";
@@ -111,13 +111,7 @@ export default function FichaDeCliente() {
 
   return (
     <>
-      <Link
-        href="/clientes"
-        className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul"
-      >
-        <Icono nombre="volver" />
-        {t("clientes.ficha.volver")}
-      </Link>
+      <Volver href="/clientes">{t("clientes.ficha.volver")}</Volver>
 
       <h1 className="text-pantalla">{cliente.nombre}</h1>
       <p className="mt-1 mb-8 text-tinta-media">
@@ -198,10 +192,7 @@ export default function FichaDeCliente() {
         {/* Un teléfono de antes de B-1b, sin código de país: no le llegan
             los WhatsApp. No es un error del cliente; se dice qué falta. */}
         {incompleto && !corrigiendo && (
-          <p data-telefono-incompleto className="mt-2 flex max-w-[65ch] items-start gap-2 text-tinta-media">
-            <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-            <span>{fraseTelefonoIncompleto(t)}</span>
-          </p>
+          <ConIcono icono="alerta" data-telefono-incompleto className="mt-2 max-w-[65ch] gap-2 text-tinta-media">{fraseTelefonoIncompleto(t)}</ConIcono>
         )}
 
         <CanalDelCliente cliente={cliente} puedeCargar={puedeCargar} />
@@ -213,12 +204,9 @@ export default function FichaDeCliente() {
         {baja && (
           <div data-baja-de-avisos className="mt-6 max-w-[65ch]">
             <p className="font-bold text-cuerpo">{t("clientes.ficha.avisosAutomaticos")}</p>
-            <p className="mt-1 flex items-start gap-2 text-tinta-media">
-              <Icono nombre={baja.via === "mail" ? "sobre" : "whatsapp"} className="mt-0.5 size-5 shrink-0" />
-              <span>
+            <ConIcono icono={baja.via === "mail" ? "sobre" : "whatsapp"} className="mt-1 gap-2 text-tinta-media">
                 {baja.frase} {baja.consecuencia}
-              </span>
-            </p>
+              </ConIcono>
             {puedeCargar && (
               <div className="mt-3">
                 <Boton

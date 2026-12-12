@@ -7,35 +7,32 @@
 import { mandar, quitar, traer } from "./api.js";
 import { puede } from "./permisos.js";
 
-// El error de la API, con su código: la pantalla lo traduce con textoDeError.
-const conError = (r) => ({ ok: false, error: r.error });
-
 export async function misSedes(token) {
   const r = await traer("/sedes", token);
-  return r.ok ? { ok: true, sedes: r.datos.sedes } : conError(r);
+  return r.ok ? { ok: true, sedes: r.datos.sedes } : r;
 }
 
 export async function vincularSede(negocioId, token) {
   const r = await mandar("/sedes", { negocio_id: negocioId }, token);
-  return r.ok ? { ok: true, sedes: r.datos.sedes } : conError(r);
+  return r.ok ? { ok: true, sedes: r.datos.sedes } : r;
 }
 
 export async function desvincularSede(token) {
   const r = await quitar("/sedes", token);
-  return r.ok ? { ok: true, sedes: r.datos.sedes } : conError(r);
+  return r.ok ? { ok: true, sedes: r.datos.sedes } : r;
 }
 
 // Entrar de visita (sólo lectura) a una sede de la red donde no se es miembro.
 export async function visitarSede(id, token) {
   const r = await mandar(`/sedes/${id}/visita`, {}, token);
-  return r.ok ? { ok: true } : conError(r);
+  return r.ok ? { ok: true } : r;
 }
 
 export async function inventarioDeSedes(token) {
   const r = await traer("/inventario/sedes", token);
   return r.ok
     ? { ok: true, sedes: r.datos.sedes, productos: r.datos.productos ?? [], insumos: r.datos.insumos ?? [] }
-    : conError(r);
+    : r;
 }
 
 // Lo pedido en las otras sedes de la red, con el nombre de la sede a la que

@@ -11,68 +11,26 @@
 // la sección que ve en el menú la encuentra en el mismo lugar.
 
 import { tCastellano } from "./idioma.js";
+import { conClave } from "./listas.js";
 
-// Los textos de abajo son el castellano de fábrica. Lo que se muestra sale del
-// diccionario con traducirModulo() (más abajo), por la clave del módulo.
-
-// "descripcion" es el renglón corto, para listas y resúmenes.
-// "queHace" es la explicación de la pantalla de módulos, donde alguien está
-// decidiendo si le sirve o no: dice para qué se usa, con un ejemplo.
+// Los textos están en el diccionario (modulos.<clave>.*) y los da
+// traducirModulo(): "nombre"; "descripcion", el renglón corto para listas y
+// resúmenes; y "queHace", la explicación de la pantalla de módulos, donde
+// alguien está decidiendo si le sirve o no.
 //
 // "deFabrica" marca los que vienen prendidos sin que nadie los elija. Ver
 // estaPrendido() más abajo: es la diferencia entre los módulos que existieron
 // siempre como opcionales y los que antes eran núcleo.
-export const MODULOS = {
-  agenda: {
-    clave: "agenda",
-    nombre: "Agenda",
-    icono: "calendario",
-    ruta: "/agenda",
-    descripcion: "Turnos del día y de la semana.",
-    queHace:
-      "Los turnos del día y de la semana en una sola pantalla, con quién viene y a qué hora. Sirve para anotar cuándo entra un trabajo y cuándo lo vienen a buscar.",
-  },
+export const MODULOS = conClave({
+  agenda: { icono: "calendario", ruta: "/agenda" },
   // SCRUM-122. Era núcleo; pasó a módulo, prendido de fábrica.
-  clientes: {
-    clave: "clientes",
-    nombre: "Clientes",
-    icono: "persona",
-    ruta: "/clientes",
-    deFabrica: true,
-    descripcion: "La ficha de cada cliente, con todo lo que trajo.",
-    queHace:
-      "La lista de tus clientes y la ficha de cada uno, con su teléfono y todos los trabajos que te trajo. Apagarlo saca la sección del menú: los clientes se siguen anotando igual cuando abrís un caso o un turno.",
-  },
+  clientes: { icono: "persona", ruta: "/clientes", deFabrica: true },
   // Las descripciones no nombran lo que se guarda —"repuestos", "insumos"—
   // porque eso depende del rubro y este catálogo es uno solo para todos. Las
   // pantallas sí lo nombran, con vocabulario() de presets.js.
-  inventario: {
-    clave: "inventario",
-    nombre: "Inventario",
-    icono: "cajas",
-    ruta: "/inventario",
-    descripcion: "Lo que tenés en stock y lo que pediste.",
-    queHace:
-      "Qué tenés, qué se está por acabar y qué pediste que todavía no llegó. Cuando marcás que llegó algo que un caso estaba esperando, ese caso se destraba solo.",
-  },
-  ecuaciones: {
-    clave: "ecuaciones",
-    nombre: "Ecuaciones personalizadas",
-    icono: "nota",
-    ruta: "/ecuaciones",
-    descripcion: "Tus fórmulas, guardadas para volver a usarlas.",
-    queHace:
-      "Guardá las fórmulas que usa tu negocio para encontrarlas y volver a utilizarlas. Apagar el módulo sólo lo saca del menú: las ecuaciones guardadas no se borran.",
-  },
-  lienzo: {
-    clave: "lienzo",
-    nombre: "Lienzo",
-    icono: "pincel",
-    ruta: "/lienzo",
-    descripcion: "Un papel en blanco para dibujar y explicar.",
-    queHace:
-      "Un lienzo blanco para hacer un dibujo rápido y explicarle algo a alguien: lápiz, pincel, colores y formas. No se guarda: si te sirve, lo bajás como imagen.",
-  },
+  inventario: { icono: "cajas", ruta: "/inventario" },
+  ecuaciones: { icono: "nota", ruta: "/ecuaciones" },
+  lienzo: { icono: "pincel", ruta: "/lienzo" },
   // SCRUM-121. La clave sigue siendo "presupuesto" y no "aprobar": está
   // escrita en la lista de módulos de cada negocio que existe y en cada preset,
   // y cambiarla obligaba a migrar todo eso para decir lo mismo.
@@ -82,45 +40,12 @@ export const MODULOS = {
   // los pasos se siguen armando y aprobando adentro de cada caso. Lo único que
   // prende y apaga es la pantalla "Pendientes de aprobación" y su tarjeta del Inicio. Ahora
   // se llama como lo que hace, y es el mismo nombre que tiene en el menú.
-  presupuesto: {
-    clave: "presupuesto",
-    nombre: "Pendientes de aprobación",
-    icono: "persona-check",
-    ruta: "/aprobar",
-    descripcion: "Los casos que esperan que el cliente conteste.",
-    queHace:
-      "Todos los casos que están esperando que el cliente conteste el presupuesto, en una sola lista y con cuánta plata hay en juego. Apagarlo no apaga el presupuesto: los pasos se siguen armando y aprobando adentro de cada caso.",
-  },
-  equipo: {
-    clave: "equipo",
-    nombre: "Equipo",
-    icono: "personas",
-    ruta: "/equipo",
-    descripcion: "Quién atiende cada caso.",
-    queHace:
-      "Las personas que atienden los trabajos y qué tiene cada una entre manos. Si trabajás solo, dejalo apagado: un caso no necesita tener a alguien asignado.",
-  },
+  presupuesto: { icono: "persona-check", ruta: "/aprobar" },
+  equipo: { icono: "personas", ruta: "/equipo" },
   // SCRUM-120. Era núcleo; pasó a módulo, prendido de fábrica.
-  historial: {
-    clave: "historial",
-    nombre: "Historial",
-    icono: "historial",
-    ruta: "/historial",
-    deFabrica: true,
-    descripcion: "Todo lo que fue pasando en el negocio.",
-    queHace:
-      "Lo que fue pasando en los casos, día por día y con quién lo hizo: lo que entró, lo que se entregó y la plata. Apagarlo saca la sección del menú: lo que pasa se sigue anotando, y cada caso sigue mostrando el suyo.",
-  },
-  dashboard: {
-    clave: "dashboard",
-    nombre: "Estadísticas",
-    icono: "grafico",
-    ruta: "/dashboard",
-    descripcion: "La actividad del negocio, organizada por categoría.",
-    queHace:
-      "Un lugar para consultar la actividad del negocio por casos, cobros, clientes e inventario. Sus categorías se recorren desde una barra superior y se prenden o apagan juntas con este módulo.",
-  },
-};
+  historial: { icono: "historial", ruta: "/historial", deFabrica: true },
+  dashboard: { icono: "grafico", ruta: "/dashboard" },
+});
 
 export const LISTA_MODULOS = Object.values(MODULOS);
 
@@ -171,85 +96,29 @@ export const ningunoPrendido = (activos = []) =>
 // "Mi negocio" ("tenés 3 de 4 prendidos") y la lista que recomienda cada
 // preset. Meter los hijos ahí adentro cambiaría esos dos números sin que
 // nadie lo pidiera.
-export const SUBMODULOS = {
-  turnos: {
-    clave: "turnos",
-    padre: "agenda",
-    nombre: "Turnos",
-    icono: "reloj",
-    ruta: "/agenda",
-    descripcion: "Los turnos en lista, día por día.",
-    queHace:
-      "Quién viene y a qué hora, en una lista ordenada por día. Es donde se confirma un turno, se marca que la persona vino y se cancela.",
-  },
-  calendario: {
-    clave: "calendario",
-    padre: "agenda",
-    nombre: "Calendario",
-    icono: "calendario",
-    ruta: "/agenda/calendario",
-    descripcion: "El mes entero, para ver cómo viene.",
-    queHace:
-      "El mes en una grilla, con los días que tienen turno marcados. Sirve para ver de un vistazo cómo viene la semana que viene y para anotar un turno parado en el día.",
-  },
+export const SUBMODULOS = conClave({
+  turnos: { padre: "agenda", icono: "reloj", ruta: "/agenda" },
+  calendario: { padre: "agenda", icono: "calendario", ruta: "/agenda/calendario" },
 
   // El Inventario, partido igual que la Agenda: lo que hay y lo que viene.
   //
   // "En camino" es un submódulo y no un módulo suelto por lo mismo que el
   // Calendario: un pedido es una fila del inventario, y al llegar pasa a "Lo
   // que tenés". Sin Inventario no hay dónde pedir ni adónde llegar.
-  stock: {
-    clave: "stock",
-    padre: "inventario",
-    nombre: "En stock",
-    icono: "cajas",
-    ruta: "/inventario",
-    descripcion: "Lo que tenés y lo que se está por acabar.",
-    queHace:
-      "Lo que tenés, cuánto te queda de cada cosa, y aviso cuando algo baja del mínimo que elegiste.",
-  },
+  stock: { padre: "inventario", icono: "cajas", ruta: "/inventario" },
   // SCRUM-113.
-  en_camino: {
-    clave: "en_camino",
-    padre: "inventario",
-    nombre: "En camino",
-    icono: "camion",
-    ruta: "/inventario/en-camino",
-    descripcion: "Lo que pediste y todavía no llegó.",
-    queHace:
-      "Lo que pediste y todavía no llegó, con el caso que lo está esperando. Pedís desde acá o desde el caso, el caso queda esperando, y cuando marcás que llegó se destraba solo.",
-  },
+  en_camino: { padre: "inventario", icono: "camion", ruta: "/inventario/en-camino" },
   // Ver el inventario de varias sedes de una vez (docs/red-de-sedes.md). A
   // pedido: la mayoría de los negocios tiene una sola sede, así que no viene
   // prendido, no lo prende Inventario y no entra en la regla de
   // compatibilidad de hijosActivos().
-  sedes: {
-    clave: "sedes",
-    padre: "inventario",
-    nombre: "Todas las sedes",
-    icono: "tienda",
-    ruta: "/inventario/sedes",
-    aPedido: true,
-    descripcion: "El inventario de tus sedes vinculadas, junto.",
-    queHace:
-      "Cuánto hay de cada producto en cada una de tus sedes vinculadas, el total, y qué falta dónde. Las sedes se vinculan desde Mi negocio.",
-  },
+  sedes: { padre: "inventario", icono: "tienda", ruta: "/inventario/sedes", aPedido: true },
   // Lo que pidieron las otras sedes, adentro de "En camino" y no en una
   // pantalla propia: "sinPantalla" lo deja fuera de las pestañas. Sólo se
   // mira (nombre, modelo, cantidad y a qué sede va), sin el caso ni el
   // cliente de la otra sede. A pedido, como "Todas las sedes".
-  en_camino_sedes: {
-    clave: "en_camino_sedes",
-    padre: "inventario",
-    nombre: "En camino en otras sedes",
-    icono: "camion",
-    aPedido: true,
-    sinPantalla: true,
-    descripcion: "Lo que pidieron tus sedes vinculadas, en En camino.",
-    queHace:
-      "Suma a En camino lo que pidieron tus sedes vinculadas y todavía no llegó, con a qué sede va. Sólo se mira: para cambiar algo se entra a esa sede.",
-  },
-};
+  en_camino_sedes: { padre: "inventario", icono: "camion", aPedido: true, sinPantalla: true },
+});
 
 export const LISTA_SUBMODULOS = Object.values(SUBMODULOS);
 
@@ -336,14 +205,13 @@ export const modulosDe = (claves = []) =>
 
 // El módulo (o submódulo) con su nombre, descripción y queHace en el idioma de
 // t. Los textos están en el diccionario (modulos.<clave>.*), con la misma
-// clave que el módulo; si falta alguno, queda el castellano de arriba. Sin t,
-// salen en castellano, igual que las constantes.
+// clave que el módulo. Sin t, salen en castellano.
 export const traducirModulo = (m, t = tCastellano) =>
   m && {
     ...m,
-    nombre: t(`modulos.${m.clave}.nombre`, {}, m.nombre),
-    descripcion: t(`modulos.${m.clave}.descripcion`, {}, m.descripcion),
-    queHace: t(`modulos.${m.clave}.queHace`, {}, m.queHace),
+    nombre: t(`modulos.${m.clave}.nombre`),
+    descripcion: t(`modulos.${m.clave}.descripcion`),
+    queHace: t(`modulos.${m.clave}.queHace`),
   };
 
 // Sólo el nombre, para títulos y etiquetas ("Las pantallas de Inventario").

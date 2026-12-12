@@ -1,5 +1,5 @@
 import { $, browser, expect } from "@wdio/globals";
-import { entrar, noVerTexto, reemplazarTexto, tid, verTexto } from "./ayudas.js";
+import { cargarLaDireccion, entrar, guardarLosHorariosDeFabrica, noVerTexto, reemplazarTexto, tid, verTexto } from "./ayudas.js";
 import { avisoEnPalabras } from "../../../src/lib/recordatorios.js";
 
 // R-4b · Recordarle el turno al cliente (módulo Recordatorios).
@@ -57,6 +57,8 @@ async function prenderLaAgenda() {
 }
 
 async function prenderElRecordatorioDeTurnos(horas = "24") {
+  await cargarLaDireccion();
+  await guardarLosHorariosDeFabrica();
   await browser.url("/negocio/recordatorios/turno");
   await tid("recordatorio-turno-interruptor").click();
   await reemplazarTexto("#turno-plazo", horas);
@@ -77,6 +79,9 @@ async function anotarTurno({ cliente, telefono = null, motivo, cuando }) {
 
 const filaDe = (motivo) => $(`li*=${motivo}`);
 
+// Lo que sigue a la frase del plazo: el canal es de cada cliente (083).
+const POR_DONDE = "Por WhatsApp o por mail, según lo que elegiste en cada cliente.";
+
 describe("Historia: recordarle el turno al cliente", () => {
   it("AC12: con la agenda apagada, sólo está el de después de entregar", async () => {
     await entrar("/negocio/recordatorios");
@@ -87,6 +92,7 @@ describe("Historia: recordarle el turno al cliente", () => {
 
   it("AC1, AC3, AC5 y AC6: en Mi negocio están los dos, cada uno con su plazo y su frase", async () => {
     await entrar("/");
+    await cargarLaDireccion();
     await prenderLaAgenda();
     await browser.url("/negocio");
     await expect($("#recordatorios")).toBeDisplayed();
@@ -97,9 +103,9 @@ describe("Historia: recordarle el turno al cliente", () => {
 
     await tid("recordatorio-turno-interruptor").click();
     await expect($("#turno-plazo")).toHaveValue("24");
-    await expect($("#turno-frase")).toHaveText("Le llega al cliente el día anterior a su turno, a la misma hora.");
+    await expect($("#turno-frase")).toHaveText(`Le llega al cliente el día anterior a su turno, a la misma hora. ${POR_DONDE}`);
     await reemplazarTexto("#turno-plazo", "2");
-    await expect($("#turno-frase")).toHaveText("Le llega al cliente dos horas antes de su turno.");
+    await expect($("#turno-frase")).toHaveText(`Le llega al cliente dos horas antes de su turno. ${POR_DONDE}`);
 
     // AC4: el texto viene con la sugerencia del rubro y se edita.
     await expect($("#turno-mensaje")).not.toHaveValue("");

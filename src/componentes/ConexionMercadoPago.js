@@ -8,7 +8,7 @@ import { motivoDePagos } from "@/lib/pagos";
 import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import Icono from "./Icono";
-import { Boton, ErrorGeneral, Tarjeta } from "./ui";
+import { Boton, Confirmar, ErrorGeneral, Tarjeta } from "./ui";
 
 export default function ConexionMercadoPago() {
   const { t } = useIdioma();
@@ -116,25 +116,19 @@ export default function ConexionMercadoPago() {
       {error && <div className="mt-4"><ErrorGeneral>{textoDelError(error)}</ErrorGeneral></div>}
 
       {confirmando && (
-        <div className="mt-4 rounded-tarjeta bg-superficie p-4">
-          <p className="font-bold">{t("negocio.mercadoPago.confirmarTitulo")}</p>
-          <p className="mt-1 max-w-[65ch] text-tinta-media">
-            {t("negocio.mercadoPago.confirmarTexto")}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Boton
-              variante="peligro"
-              icono="salir"
-              motivo={desvinculando ? t("negocio.mercadoPago.desvinculando") : null}
-              onClick={desvincular}
-            >
-              {t("negocio.mercadoPago.siDesvincular")}
-            </Boton>
-            <Boton variante="plano" disabled={desvinculando} onClick={() => setConfirmando(false)}>
-              {t("negocio.mercadoPago.dejarVinculada")}
-            </Boton>
-          </div>
-        </div>
+        <Confirmar pregunta={t("negocio.mercadoPago.confirmarTitulo")} texto={t("negocio.mercadoPago.confirmarTexto")}>
+          <Boton
+            variante="peligro"
+            icono="salir"
+            motivo={desvinculando ? t("negocio.mercadoPago.desvinculando") : null}
+            onClick={desvincular}
+          >
+            {t("negocio.mercadoPago.siDesvincular")}
+          </Boton>
+          <Boton variante="plano" disabled={desvinculando} onClick={() => setConfirmando(false)}>
+            {t("negocio.mercadoPago.dejarVinculada")}
+          </Boton>
+        </Confirmar>
       )}
     </Tarjeta>
   );

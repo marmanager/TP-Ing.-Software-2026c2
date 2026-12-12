@@ -9,6 +9,8 @@
 // el mismo cliente de Google Cloud, pero son dos permisos distintos y se
 // piden por separado: entrar con Google no conecta el calendario.
 
+import { tCastellano } from "./idioma.js";
+
 // El nombre de la persona. Con mail y contraseña lo escribe en el formulario
 // y viaja como "nombre"; Google lo manda como "full_name" o "name".
 export function nombreDeLaCuenta(metadatos = {}) {
@@ -22,7 +24,7 @@ export function nombreDeLaCuenta(metadatos = {}) {
 // error en la dirección (?error=... o #error=...). Esto lo traduce a una
 // frase para la persona, o null si no hubo error. `t` es el de la pantalla
 // (idioma); sin él sale el castellano, que es lo que prueban los tests.
-export function errorDelIngreso(direccion, t = (clave, vars, siFalta) => siFalta) {
+export function errorDelIngreso(direccion, t = tCastellano) {
   let url;
   try {
     url = new URL(direccion);
@@ -35,10 +37,10 @@ export function errorDelIngreso(direccion, t = (clave, vars, siFalta) => siFalta
   if (!codigo) return null;
 
   if (codigo === "access_denied") {
-    return t("acceso.google.cancelo", {}, "No se completó el ingreso con Google. Si fue sin querer, probá de nuevo.");
+    return t("acceso.google.cancelo");
   }
   if (/provider is not enabled|unsupported provider/i.test(detalle)) {
-    return t("acceso.google.noActivado", {}, "El ingreso con Google todavía no está activado. Por ahora entrá con tu mail y tu contraseña.");
+    return t("acceso.google.noActivado");
   }
-  return t("acceso.google.fallo", {}, "No pudimos entrar con Google. Probá de nuevo o entrá con tu mail y tu contraseña.");
+  return t("acceso.google.fallo");
 }

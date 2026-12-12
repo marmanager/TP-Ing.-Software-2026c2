@@ -20,12 +20,10 @@ import {
   enFranjas,
   nombreDelDia,
   palabraDeAnticipacion,
+  palabraDeHorizonte,
   problemasDeHorarios,
 } from "../src/lib/horarios.js";
 import {
-  DIAS_DE_LA_SEMANA,
-  MES_CORTO,
-  MES_LARGO,
   diasDeLaSemana,
   mesCorto,
   mesLargo,
@@ -37,14 +35,14 @@ import { laEspera, mensajeDeConsulta } from "../src/lib/seguimiento.js";
 const tEn = (c, v, s) => traducir({ diccionario: en, base: es, locale: "en-US" }, c, v, s);
 
 test("nombres de días y meses: Intl en castellano igual que siempre, y en inglés", () => {
-  assert.deepEqual(DIAS_DE_LA_SEMANA, ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]);
-  assert.deepEqual(MES_LARGO, [
+  assert.deepEqual(diasDeLaSemana(), ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]);
+  assert.deepEqual(Array.from({ length: 12 }, (_, i) => mesLargo(i)), [
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
   ]);
-  assert.deepEqual(MES_CORTO, ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]);
+  assert.deepEqual(Array.from({ length: 12 }, (_, i) => mesCorto(i)), ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]);
   assert.deepEqual(
-    DIAS.map((d) => [d.nombre, d.corto]),
+    DIAS.map((d) => [nombreDelDia(d.diaJs), cortoDelDia(d.diaJs)]),
     [["Lunes", "Lun"], ["Martes", "Mar"], ["Miércoles", "Mié"], ["Jueves", "Jue"], ["Viernes", "Vie"], ["Sábado", "Sáb"], ["Domingo", "Dom"]]
   );
   assert.deepEqual(diasDeLaSemana("en-US"), ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
@@ -76,7 +74,7 @@ test("fechas: hoy, mañana y ayer en las frases salen del t; sin t, en castellan
 
 test("turnos: los cuatro estados en los dos idiomas", () => {
   assert.equal(estadoDeTurno("agendado").palabra, "Sin confirmar");
-  assert.equal(ESTADOS_TURNO.atendido.palabra, "Ya vino");
+  assert.equal(estadoDeTurno("atendido").palabra, "Ya vino");
   assert.deepEqual(
     ["agendado", "confirmado", "cancelado", "atendido"].map((e) => estadoDeTurno(e, tEn).palabra),
     ["Not confirmed", "Confirmed", "Canceled", "Came in"]
@@ -96,8 +94,8 @@ test("horarios: problemas, franjas y palabras de las opciones", () => {
   const huecos = [new Date(2026, 8, 22, 9), new Date(2026, 8, 22, 16)];
   assert.deepEqual(enFranjas(huecos).map((f) => f.nombre), ["A la mañana", "A la tarde"]);
   assert.deepEqual(enFranjas(huecos, tEn).map((f) => f.nombre), ["In the morning", "In the afternoon"]);
-  assert.deepEqual(ANTICIPACIONES.map((a) => a.palabra), ["Sin mínimo", "2 horas antes", "Un día antes", "Dos días antes"]);
-  assert.deepEqual(HORIZONTES.map((h) => h.palabra), ["Dos semanas", "Un mes", "Dos meses", "Tres meses"]);
+  assert.deepEqual(ANTICIPACIONES.map((a) => palabraDeAnticipacion(a.horas)), ["Sin mínimo", "2 horas antes", "Un día antes", "Dos días antes"]);
+  assert.deepEqual(HORIZONTES.map((h) => palabraDeHorizonte(h.dias)), ["Dos semanas", "Un mes", "Dos meses", "Tres meses"]);
   assert.equal(palabraDeAnticipacion(24, tEn), "A day ahead");
 });
 

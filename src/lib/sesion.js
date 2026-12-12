@@ -56,7 +56,7 @@ export function sesionParaLaApp(sesion) {
 
 // Sin storage explícito se usa el localStorage del navegador; en el
 // servidor no existe y la ReferenceError cae en el mismo catch.
-const conStorage = (storage, fn) => {
+export const conStorage = (storage, fn) => {
   try {
     return fn(storage ?? localStorage);
   } catch {

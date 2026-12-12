@@ -19,6 +19,8 @@ import {
   hijosDe,
   ningunoPrendido,
   pantallasDe,
+  nombreDeModulo,
+  traducirModulo,
 } from "../src/lib/modulos.js";
 
 const claves = (lista) => lista.map((m) => m.clave).sort();
@@ -54,7 +56,7 @@ test("los módulos van en el orden de la barra lateral", () => {
 });
 
 test("Ecuaciones personalizadas apunta a su pantalla y empieza apagado", () => {
-  assert.equal(MODULOS.ecuaciones.nombre, "Ecuaciones personalizadas");
+  assert.equal(nombreDeModulo("ecuaciones"), "Ecuaciones personalizadas");
   assert.equal(MODULOS.ecuaciones.ruta, "/ecuaciones");
   assert.equal(estaPrendido("ecuaciones", []), false);
 });
@@ -62,7 +64,7 @@ test("Ecuaciones personalizadas apunta a su pantalla y empieza apagado", () => {
 test("el módulo de /aprobar se llama como en el menú", () => {
   // SCRUM-121. Se llamaba "Presupuesto" y apagarlo no apagaba ningún
   // presupuesto: sólo la pantalla "Pendientes de aprobación".
-  assert.equal(MODULOS.presupuesto.nombre, "Pendientes de aprobación");
+  assert.equal(nombreDeModulo("presupuesto"), "Pendientes de aprobación");
   assert.equal(MODULOS.presupuesto.ruta, "/aprobar");
 });
 
@@ -96,8 +98,9 @@ test("los otros módulos no tienen hijos", () => {
 
 test("cada submódulo tiene lo que la pantalla del módulo apagado necesita", () => {
   for (const s of LISTA_SUBMODULOS) {
-    assert.ok(s.nombre, `${s.clave} sin nombre`);
-    assert.ok(s.descripcion, `${s.clave} sin descripción`);
+    const { nombre, descripcion } = traducirModulo(s);
+    assert.ok(!nombre.startsWith("modulos."), `${s.clave} sin nombre`);
+    assert.ok(!descripcion.startsWith("modulos."), `${s.clave} sin descripción`);
     if (!s.sinPantalla) assert.ok(s.ruta?.startsWith("/"), `${s.clave} sin ruta`);
   }
 });

@@ -10,6 +10,7 @@
 // ESM de Node, que la pide. Sin ella los tests no encuentran el módulo.
 import { preset } from "./presets.js";
 import { tCastellano } from "./idioma.js";
+import { conClave } from "./listas.js";
 
 export const ORDEN_ESTADOS = [
   "nuevo",
@@ -19,48 +20,13 @@ export const ORDEN_ESTADOS = [
   "completado",
 ];
 
-export const ESTADOS = {
-  nuevo: {
-    clave: "nuevo",
-    icono: "carpeta",
-    texto: "text-nuevo",
-    fondo: "bg-nuevo-fondo",
-    barra: "bg-nuevo",
-    borde: "border-nuevo",
-  },
-  en_proceso: {
-    clave: "en_proceso",
-    icono: "llave",
-    texto: "text-proceso",
-    fondo: "bg-proceso-fondo",
-    barra: "bg-proceso",
-    borde: "border-proceso",
-  },
-  esperando: {
-    clave: "esperando",
-    icono: "reloj",
-    texto: "text-espera",
-    fondo: "bg-espera-fondo",
-    barra: "bg-espera",
-    borde: "border-espera",
-  },
-  revision_final: {
-    clave: "revision_final",
-    icono: "nota",
-    texto: "text-revision",
-    fondo: "bg-revision-fondo",
-    barra: "bg-revision",
-    borde: "border-revision",
-  },
-  completado: {
-    clave: "completado",
-    icono: "listo",
-    texto: "text-completo",
-    fondo: "bg-completo-fondo",
-    barra: "bg-completo",
-    borde: "border-completo",
-  },
-};
+export const ESTADOS = conClave({
+  nuevo: { icono: "carpeta", texto: "text-nuevo", fondo: "bg-nuevo-fondo", barra: "bg-nuevo", borde: "border-nuevo" },
+  en_proceso: { icono: "llave", texto: "text-proceso", fondo: "bg-proceso-fondo", barra: "bg-proceso", borde: "border-proceso" },
+  esperando: { icono: "reloj", texto: "text-espera", fondo: "bg-espera-fondo", barra: "bg-espera", borde: "border-espera" },
+  revision_final: { icono: "nota", texto: "text-revision", fondo: "bg-revision-fondo", barra: "bg-revision", borde: "border-revision" },
+  completado: { icono: "listo", texto: "text-completo", fondo: "bg-completo-fondo", barra: "bg-completo", borde: "border-completo" },
+});
 
 // Qué quiere decir cada estado, en el idioma de quien mira. Está en el
 // diccionario (casos.significado.<estado>) y no en ESTADOS: es texto para
@@ -118,40 +84,6 @@ export function queFalta(
   return mios.length === 0 ? t("casos.queFalta.presupuesto") : t("casos.queFalta.trabajo");
 }
 
-// Qué queda escrito en el historial al pasar a cada estado.
-//
-// Vive en una tabla y no en cada botón porque desde el desplegable cualquier
-// estado puede ir a cualquier otro: son veinte pasajes posibles y repartir el
-// texto por la pantalla era garantía de que alguno quedara sin escribir.
-// pruebas/pasajes.test.js se asegura de que no falte ninguno.
-export const AL_PASAR_A = {
-  nuevo: {
-    titulo: "Volvió a quedar sin empezar",
-    detalle: "Todavía no lo está atendiendo nadie.",
-    icono: "carpeta",
-  },
-  en_proceso: {
-    titulo: "Se puso a trabajar",
-    detalle: "Alguien del equipo lo está atendiendo.",
-    icono: "llave",
-  },
-  esperando: {
-    titulo: "Quedó esperando",
-    detalle: "Está detenido por algo de afuera.",
-    icono: "reloj",
-  },
-  revision_final: {
-    titulo: "Terminó el trabajo",
-    detalle: "Pasa al control antes de entregar.",
-    icono: "nota",
-  },
-  completado: {
-    titulo: "Se entregó el caso",
-    detalle: "Queda cerrado.",
-    icono: "listo",
-  },
-};
-
 // Los estados que ofrece el desplegable de la pantalla del caso.
 //
 // Son los otros abiertos, y nunca "completado". Entregar no es un pasaje
@@ -167,25 +99,23 @@ export const estadosAElegir = (actual) =>
 
 // "Quién lo tiene". Si nadie del equipo lo tiene, se deriva del estado
 // en vez de mostrar un hueco (cartilla, lista de casos de la sección 05).
-export function quienLoTiene(caso, empleados, t = tCastellano) {
-  const persona = empleados.find((e) => e.id === caso.responsable_id);
-  if (persona) return persona.nombre;
-  if (caso.estado === "completado") return t("casos.quien.entregado");
-  if (caso.estado === "esperando") return t("casos.quien.proveedor");
-  return t("casos.quien.sinAsignar");
+function quien(caso, empleados, t, [persona, entregado, proveedor, nadie]) {
+  const alguien = empleados.find((e) => e.id === caso.responsable_id);
+  if (alguien) return persona ? t(persona, { nombre: alguien.nombre }) : alguien.nombre;
+  if (caso.estado === "completado") return t(entregado);
+  if (caso.estado === "esperando") return t(proveedor);
+  return t(nadie);
 }
+
+export const quienLoTiene = (caso, empleados, t = tCastellano) =>
+  quien(caso, empleados, t, [null, "casos.quien.entregado", "casos.quien.proveedor", "casos.quien.sinAsignar"]);
 
 // Lo mismo, dicho como frase para la cabecera del caso: ahí no hay una
 // columna con título que diga qué es el dato, así que la frase lo dice
 // sola. "Diego" suelto no aclara si es el cliente o quien hace el trabajo;
 // "Lo tiene Diego", sí (auditoría, H2).
-export function quienLoTieneEnPalabras(caso, empleados, t = tCastellano) {
-  const persona = empleados.find((e) => e.id === caso.responsable_id);
-  if (persona) return t("casos.quien.loTiene", { nombre: persona.nombre });
-  if (caso.estado === "completado") return t("casos.quien.yaEntregado");
-  if (caso.estado === "esperando") return t("casos.quien.loTieneProveedor");
-  return t("casos.quien.nadie");
-}
+export const quienLoTieneEnPalabras = (caso, empleados, t = tCastellano) =>
+  quien(caso, empleados, t, ["casos.quien.loTiene", "casos.quien.yaEntregado", "casos.quien.loTieneProveedor", "casos.quien.nadie"]);
 
 // El botón de cada fila: uno solo, el que casi siempre se va a tocar.
 // Va con borde, nunca azul lleno: un solo botón azul por pantalla.

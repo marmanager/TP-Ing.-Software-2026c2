@@ -66,7 +66,7 @@ export function ProveedorAsistente({ children }) {
   useEffect(() => {
     try {
       const guardado = window.localStorage.getItem(LLAVE_MODO);
-      if (MODOS.includes(guardado)) setModo(guardado === "completo" ? "panel" : guardado);
+      if (MODOS.includes(guardado)) setModo(guardado);
     } catch {
       // Sin almacenamiento arranca cerrado.
     }

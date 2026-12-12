@@ -45,14 +45,12 @@ function plegar(linea) {
 
   const partes = [];
   let actual = "";
-  let tope = 75;
 
   for (const caracter of linea) {
-    if (octetos(actual + caracter) > tope) {
+    // Las líneas siguientes arrancan con un espacio que también cuenta.
+    if (octetos(actual + caracter) > 75) {
       partes.push(actual);
       actual = " ";
-      // Las líneas siguientes arrancan con un espacio que también cuenta.
-      tope = 75;
     }
     actual += caracter;
   }
@@ -63,13 +61,20 @@ function plegar(linea) {
 // "20260921T120000Z". Siempre en UTC, que es lo único que no depende de en qué
 // huso esté el que abre el calendario: el cliente lo pasa a la hora local solo.
 // Así no hace falta declarar un VTIMEZONE.
-function enUtc(fecha) {
-  const d = new Date(fecha);
-  const dosDigitos = (n) => String(n).padStart(2, "0");
-  return (
-    `${d.getUTCFullYear()}${dosDigitos(d.getUTCMonth() + 1)}${dosDigitos(d.getUTCDate())}` +
-    `T${dosDigitos(d.getUTCHours())}${dosDigitos(d.getUTCMinutes())}${dosDigitos(d.getUTCSeconds())}Z`
-  );
+const enUtc = (fecha) => new Date(fecha).toISOString().replace(/[-:]|\.\d{3}/g, "");
+
+// El título y las líneas de detalle de un turno: los mismos en el .ics y en
+// Google Calendar (google-calendar.js).
+export function textosDelTurno(motivo, nombre, telefono, porLink = false) {
+  const quien = nombre?.trim();
+  return {
+    resumen: quien ? `${motivo} · ${quien}` : motivo,
+    detalle: [
+      quien && `Para: ${quien}`,
+      telefono?.trim() && `Teléfono: ${telefono.trim()}`,
+      porLink && "Lo pidió por el link.",
+    ].filter(Boolean),
+  };
 }
 
 // Los cuatro estados del turno contra los tres que tiene iCalendar. "atendido"
@@ -112,12 +117,7 @@ export function armarIcs({ negocio, turnos = [], minutosPorDefecto = 30, ahora =
     const dura = duracionDe(t, minutosPorDefecto);
     const termina = new Date(empieza.getTime() + dura * 60000);
 
-    const quien = t.cliente_nombre?.trim();
-    const detalle = [
-      quien ? `Para: ${quien}` : null,
-      t.cliente_telefono?.trim() ? `Teléfono: ${t.cliente_telefono.trim()}` : null,
-      t.origen === "cliente" ? "Lo pidió por el link." : null,
-    ].filter(Boolean);
+    const { resumen, detalle } = textosDelTurno(t.motivo, t.cliente_nombre, t.cliente_telefono, t.origen === "cliente");
 
     lineas.push(
       "BEGIN:VEVENT",
@@ -128,7 +128,7 @@ export function armarIcs({ negocio, turnos = [], minutosPorDefecto = 30, ahora =
       `DTSTAMP:${enUtc(ahora)}`,
       `DTSTART:${enUtc(empieza)}`,
       `DTEND:${enUtc(termina)}`,
-      plegar(`SUMMARY:${escapar(quien ? `${t.motivo} · ${quien}` : t.motivo)}`),
+      plegar(`SUMMARY:${escapar(resumen)}`),
       ...(detalle.length ? [plegar(`DESCRIPTION:${escapar(detalle.join("\n"))}`)] : []),
       `STATUS:${ESTADO_ICS[t.estado] ?? "TENTATIVE"}`,
       "END:VEVENT"

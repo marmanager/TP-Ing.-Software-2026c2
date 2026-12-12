@@ -450,9 +450,6 @@
   opacity: 0.001;
   transform: translateY(10px);
 }
-.mov .landing .m-fade {
-  opacity: 0.001;
-}
 .mov .landing .m-baja {
   transform: scaleY(0);
   transform-origin: top;
@@ -464,7 +461,6 @@
 
 .mov .landing .vi .m-sube,
 .mov .landing .vi .m-item,
-.mov .landing .vi .m-fade,
 .mov .landing .vi .m-baja,
 .mov .landing .vi .m-cruza,
 .mov .landing .vi.m-item {
@@ -548,9 +544,6 @@
    dentro de celdas con borde, que se lee como maqueta rota. */
 .landing .matriz .m-cruza {
   --d: 0.3s;
-}
-.landing .matriz .m-fade {
-  --d: 0.24s;
 }
 
 /* 03 · las tres reglas: dibujarlas ejecuta «entra, cambia, sale». */

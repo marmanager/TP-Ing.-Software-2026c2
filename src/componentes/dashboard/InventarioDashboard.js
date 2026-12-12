@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { useIdioma } from "@/lib/useIdioma";
 import { formatoNumero } from "@/lib/formatoNumero";
 import { Bar, BarChart, CartesianGrid, LabelList, Rectangle, Tooltip, XAxis, YAxis } from "recharts";
 import { useDatos } from "@/lib/datos";
 import { presentacion } from "@/lib/inventario";
 import { categoriasParaMostrar } from "@/lib/dashboard-inventario";
-import { horaDeConsulta, mensajeDeRespuesta } from "@/lib/dashboard";
-import { Boton, Cargando, ErrorGeneral, Tarjeta } from "@/componentes/ui";
+import { horaDeConsulta } from "@/lib/dashboard";
+import { Tarjeta } from "@/componentes/ui";
+import { MarcoDashboard, useConsultaDashboard } from "./MarcoDashboard";
 
 const numero = (locale) => formatoNumero(locale, { maximumFractionDigits: 6 });
 const fecha = (locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "America/Argentina/Buenos_Aires" });
@@ -82,26 +82,14 @@ function DetalleCategoria({ active, payload }) {
 export default function InventarioDashboard() {
   const { idioma, locale, t } = useIdioma();
   const { negocio, consultarInventarioDashboard } = useDatos();
-  const consultar = useRef(consultarInventarioDashboard);
-  consultar.current = consultarInventarioDashboard;
-  const [intento, setIntento] = useState(0);
-  const [respuesta, setRespuesta] = useState(null);
   // El período histórico no interviene: cambiarlo conserva esta consulta.
-  const clave = `${negocio.id}:${JSON.stringify(negocio.modulos_activos ?? [])}:${intento}`;
-  useEffect(() => {
-    let vigente = true;
-    (async () => {
-      try {
-        const r = await consultar.current();
-        if (vigente) setRespuesta({ clave, ...r });
-      } catch {
-        if (vigente) setRespuesta({ clave, ok: false, fallback: "dashboard.inventario.noPudimos" });
-      }
-    })();
-    return () => { vigente = false; };
-  }, [clave]);
+  const consulta = useConsultaDashboard(
+    () => consultarInventarioDashboard(),
+    `${negocio.id}:${JSON.stringify(negocio.modulos_activos ?? [])}`,
+    "dashboard.inventario.noPudimos",
+  );
+  const { respuesta, cargando } = consulta;
 
-  const cargando = respuesta?.clave !== clave;
   const estadisticas = !cargando && respuesta.ok ? respuesta.estadisticas : null;
   const stock = estadisticas?.stock;
   // Las de fábrica salen en el idioma de quien mira y "Filtros" y "Filters" son una sola barra.
@@ -115,16 +103,7 @@ export default function InventarioDashboard() {
     ...(pedidos ? [{ nombre: t("dashboard.inventario.pendientes"), cantidad: pedidos.total, unidad: "pedidos", color: "var(--color-azul)" }] : []),
   ];
 
-  return <div aria-busy={cargando}>
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-      <h2 id="dashboard-categoria-titulo" className="text-seccion">{t("dashboard.categorias.inventario.nombre")}</h2>
-      <Boton disabled={cargando} onClick={() => setIntento((i) => i + 1)}>{t("dashboard.actualizar")}</Boton>
-    </div>
-    <p className="mb-5 text-tinta-media">{t("dashboard.inventario.situacion")}</p>
-    {cargando ? <Cargando filas={5} /> : !respuesta.ok ? <Tarjeta>
-      <ErrorGeneral>{mensajeDeRespuesta(respuesta, t)}</ErrorGeneral>
-      <Boton onClick={() => setIntento((i) => i + 1)}>{t("dashboard.reintentar")}</Boton>
-    </Tarjeta> : <>
+  return <MarcoDashboard titulo={t("dashboard.categorias.inventario.nombre")} consulta={consulta} filas={5} debajoDelTitulo={<p className="mb-5 text-tinta-media">{t("dashboard.inventario.situacion")}</p>}>
       <div className={`mb-6 grid min-w-0 items-stretch gap-6 ${stock ? "xl:grid-cols-2" : ""}`}>
         {stock && <Tarjeta className="min-w-0">
           <figure aria-labelledby="inventario-categorias-titulo" aria-describedby="inventario-categorias-descripcion">
@@ -169,6 +148,5 @@ export default function InventarioDashboard() {
         {pedidos.total ? <ListaPedidos pedidos={pedidos.pedidos} /> : <p className="text-tinta-media">{t("dashboard.inventario.sinPedidos")}</p>}
       </Tarjeta> : <p className="text-etiqueta text-tinta-media">{t("dashboard.inventario.enCaminoApagado")}</p>}
       <p className="mt-4 text-etiqueta text-tinta-media">{t("dashboard.consultadoEl", { fecha: fecha(locale).format(new Date(estadisticas.actualizado_en)), hora: horaDeConsulta(estadisticas.actualizado_en, locale) })}</p>
-    </>}
-  </div>;
+  </MarcoDashboard>;
 }

@@ -14,7 +14,7 @@
 // consultorio "En consulta". Es el mismo estado abajo.
 
 import { useEffect, useRef, useState } from "react";
-import { AL_PASAR_A, estadosAElegir, significadoDeEstado } from "@/lib/estados";
+import { estadosAElegir, significadoDeEstado } from "@/lib/estados";
 import { preset } from "@/lib/presets";
 import { presentacionEstado } from "@/lib/presentacion-estados";
 import { useIdioma } from "@/lib/useIdioma";
@@ -102,7 +102,7 @@ export default function SelectorEstado({ estado, negocio, rubro, sePuedeCambiar,
                     type="button"
                     onClick={() => {
                       setAbierto(false);
-                      alElegir(otro, AL_PASAR_A[otro]);
+                      alElegir(otro);
                     }}
                     aria-label={t("casos.selector.marcar", { estado: suPalabra })}
                     data-testid={`caso-estado-opcion-${otro}`}

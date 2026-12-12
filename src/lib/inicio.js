@@ -30,6 +30,7 @@
 // Historial en todos los negocios que no los tienen escritos, que son todos.
 import { estaPrendido } from "./modulos";
 import { tCastellano } from "./idioma.js";
+import { conClave } from "./listas.js";
 
 export const COLUMNAS = 6;
 export const MAX_ALTO = 6;
@@ -56,159 +57,36 @@ export const filasPara = (alto) => Math.max(1, alto * 2 - 1);
 //
 // "modulo" es de qué módulo del negocio depende (los de lib/modulos.js). Si
 // ese módulo está apagado en Mi negocio, éste no se puede poner en el Inicio.
-export const CATALOGO = {
-  pendientes: {
-    clave: "pendientes",
-    nombre: "Necesitan que hagas algo",
-    icono: "alerta",
-    ruta: null,
-    modulo: null,
-    queMuestra: "Lo que está esperando una decisión tuya, en tres números.",
-    ancho: 6,
-    alto: 1,
-    filtros: null,
-  },
-  casos: {
-    clave: "casos",
-    nombre: "Casos",
-    icono: "carpeta",
-    ruta: "/casos",
-    modulo: null,
-    queMuestra: "Los trabajos que tenés, con su estado y qué falta en cada uno.",
-    ancho: 4,
-    alto: 2,
-    filtros: [
-      { clave: "abiertos", palabra: "Sin cerrar" },
-      { clave: "todos", palabra: "Todos" },
-      { clave: "nuevo", palabra: "Recién anotados" },
-      { clave: "en_proceso", palabra: "En el taller" },
-      { clave: "esperando", palabra: "Esperando" },
-      { clave: "revision_final", palabra: "En control final" },
-    ],
-  },
-  agenda: {
-    clave: "agenda",
-    nombre: "Agenda",
-    icono: "calendario",
-    ruta: "/agenda",
-    modulo: "agenda",
-    queMuestra: "Quién viene y a qué hora.",
-    ancho: 2,
-    alto: 1,
-    filtros: [
-      { clave: "hoy", palabra: "Sólo hoy" },
-      { clave: "semana", palabra: "Los próximos siete días" },
-      { clave: "sin_confirmar", palabra: "Sin confirmar" },
-    ],
-  },
-  inventario: {
-    clave: "inventario",
-    nombre: "Inventario",
-    icono: "cajas",
-    ruta: "/inventario",
-    modulo: "inventario",
-    queMuestra: "Lo que se está por acabar y lo que llegó.",
-    ancho: 2,
-    alto: 1,
-    filtros: [
-      { clave: "bajo", palabra: "Por debajo del mínimo" },
-      { clave: "llegaron", palabra: "Los que llegaron" },
-      { clave: "todo", palabra: "Todo lo que tenés" },
-    ],
-  },
-  aprobar: {
-    clave: "aprobar",
-    nombre: "Pendientes de aprobación",
-    icono: "persona-check",
-    ruta: "/aprobar",
-    modulo: "presupuesto",
-    queMuestra: "Los pasos que el cliente todavía no contestó, y cuánta plata son.",
-    ancho: 3,
-    alto: 2,
-    filtros: null,
-  },
-  equipo: {
-    clave: "equipo",
-    nombre: "Equipo",
-    icono: "personas",
-    ruta: "/equipo",
-    modulo: "equipo",
-    queMuestra: "Qué tiene entre manos cada uno.",
-    ancho: 3,
-    alto: 1,
-    filtros: null,
-  },
-  clientes: {
-    clave: "clientes",
-    nombre: "Clientes",
-    icono: "persona",
-    ruta: "/clientes",
-    modulo: "clientes",
-    queMuestra: "Los últimos que trajeron un trabajo, con el teléfono a mano.",
-    ancho: 3,
-    alto: 1,
-    filtros: [
-      { clave: "ultimos", palabra: "Los últimos" },
-      { clave: "con_abiertos", palabra: "Con casos sin cerrar" },
-    ],
-  },
+export const CATALOGO = conClave({
+  pendientes: { icono: "alerta", ruta: null, modulo: null, ancho: 6, alto: 1, filtros: null },
+  casos: { icono: "carpeta", ruta: "/casos", modulo: null, ancho: 4, alto: 2, filtros: [{ clave: "abiertos" }, { clave: "todos" }, { clave: "nuevo" }, { clave: "en_proceso" }, { clave: "esperando" }, { clave: "revision_final" }] },
+  agenda: { icono: "calendario", ruta: "/agenda", modulo: "agenda", ancho: 2, alto: 1, filtros: [{ clave: "hoy" }, { clave: "semana" }, { clave: "sin_confirmar" }] },
+  inventario: { icono: "cajas", ruta: "/inventario", modulo: "inventario", ancho: 2, alto: 1, filtros: [{ clave: "bajo" }, { clave: "llegaron" }, { clave: "todo" }] },
+  aprobar: { icono: "persona-check", ruta: "/aprobar", modulo: "presupuesto", ancho: 3, alto: 2, filtros: null },
+  equipo: { icono: "personas", ruta: "/equipo", modulo: "equipo", ancho: 3, alto: 1, filtros: null },
+  clientes: { icono: "persona", ruta: "/clientes", modulo: "clientes", ancho: 3, alto: 1, filtros: [{ clave: "ultimos" }, { clave: "con_abiertos" }] },
   // SCRUM-75. Es además el camino al Historial desde el celular, donde la
   // barra de abajo no tiene lugar para una quinta sección. Por eso viene
   // puesto en el Inicio por defecto.
-  historial: {
-    clave: "historial",
-    nombre: "Historial",
-    icono: "historial",
-    ruta: "/historial",
-    modulo: "historial",
-    queMuestra: "Lo que fue pasando en los casos, con quién lo hizo.",
-    ancho: 3,
-    alto: 2,
-    filtros: [
-      { clave: "todo", palabra: "Todo" },
-      { clave: "entro", palabra: "Lo que entró" },
-      { clave: "entrega", palabra: "Lo que se entregó" },
-      { clave: "plata", palabra: "La plata" },
-    ],
-  },
+  historial: { icono: "historial", ruta: "/historial", modulo: "historial", ancho: 3, alto: 2, filtros: [{ clave: "todo" }, { clave: "entro" }, { clave: "entrega" }, { clave: "plata" }] },
   // Lo que contestaron los clientes por WhatsApp y nadie vio: una fila por
   // cliente, no por mensaje. No depende de un módulo, porque cualquier aviso
   // puede tener respuesta; sí de un permiso, que la pantalla mira.
-  respuestas: {
-    clave: "respuestas",
-    nombre: "Te contestaron",
-    icono: "chat",
-    ruta: "/respuestas",
-    modulo: null,
-    queMuestra: "Lo que te escribieron los clientes por WhatsApp y todavía no viste.",
-    ancho: 6,
-    alto: 3,
-    filtros: null,
-  },
+  respuestas: { icono: "chat", ruta: "/respuestas", modulo: null, ancho: 6, alto: 3, filtros: null },
   // El Resumen del módulo Estadísticas, en filas. Lleva al módulo completo.
-  dashboard: {
-    clave: "dashboard",
-    nombre: "Estadísticas",
-    icono: "grafico",
-    ruta: "/dashboard",
-    modulo: "dashboard",
-    queMuestra: "Lo cobrado, los clientes nuevos y los casos abiertos del mes.",
-    ancho: 3,
-    alto: 2,
-    filtros: null,
-  },
-};
+  dashboard: { icono: "grafico", ruta: "/dashboard", modulo: "dashboard", ancho: 3, alto: 2, filtros: null },
+});
 
 export const LISTA_CATALOGO = Object.values(CATALOGO);
 
 // Una entrada del catálogo con sus textos en el idioma de t (inicio.catalogo.
-// <clave>.*). Sin t salen en castellano, igual que las constantes de arriba.
+// <clave>.*). Sin t salen en castellano.
 export const traducirDelCatalogo = (def, t = tCastellano) =>
   def && {
     ...def,
-    nombre: t(`inicio.catalogo.${def.clave}.nombre`, {}, def.nombre),
-    queMuestra: t(`inicio.catalogo.${def.clave}.queMuestra`, {}, def.queMuestra),
-    filtros: def.filtros && def.filtros.map((f) => ({ ...f, palabra: t(`inicio.catalogo.${def.clave}.filtros.${f.clave}`, {}, f.palabra) })),
+    nombre: t(`inicio.catalogo.${def.clave}.nombre`),
+    queMuestra: t(`inicio.catalogo.${def.clave}.queMuestra`),
+    filtros: def.filtros && def.filtros.map((f) => ({ ...f, palabra: t(`inicio.catalogo.${def.clave}.filtros.${f.clave}`) })),
   };
 
 // Cómo arranca la pantalla si nadie la tocó: lo urgente arriba y ancho, los
@@ -354,40 +232,22 @@ export const agregables = (config, modulosActivos = []) =>
       (!def.modulo || estaPrendido(def.modulo, modulosActivos))
   );
 
-// Poner un módulo en un lugar. Lo que estaba ahí baja.
-export function colocar(layout, clave, x, y) {
+// Cambia un módulo con cambio(item) y acomoda el resto alrededor de él.
+function cambiarUno(layout, clave, cambio) {
   const item = layout.find((m) => m.clave === clave);
   if (!item) return layout;
-
-  const puesto = {
-    ...item,
-    x: entre(x, 0, COLUMNAS - item.ancho),
-    y: Math.max(0, enPasos(y)),
-  };
-
-  return resolver(
-    layout.map((m) => (m.clave === clave ? puesto : m)),
-    clave
-  );
+  const puesto = { ...item, ...cambio(item) };
+  return resolver(layout.map((m) => (m.clave === clave ? puesto : m)), clave);
 }
+
+// Poner un módulo en un lugar. Lo que estaba ahí baja.
+export const colocar = (layout, clave, x, y) =>
+  cambiarUno(layout, clave, (item) => ({ x: entre(x, 0, COLUMNAS - item.ancho), y: Math.max(0, enPasos(y)) }));
 
 // Cambiarle el tamaño. Nunca se pasa del ancho de la grilla, y si crece sobre
 // otro módulo, ese otro baja.
-export function redimensionar(layout, clave, ancho, alto) {
-  const item = layout.find((m) => m.clave === clave);
-  if (!item) return layout;
-
-  const puesto = {
-    ...item,
-    ancho: entre(ancho, 1, COLUMNAS - item.x),
-    alto: entre(enPasos(alto), 1, MAX_ALTO),
-  };
-
-  return resolver(
-    layout.map((m) => (m.clave === clave ? puesto : m)),
-    clave
-  );
-}
+export const redimensionar = (layout, clave, ancho, alto) =>
+  cambiarUno(layout, clave, (item) => ({ ancho: entre(ancho, 1, COLUMNAS - item.x), alto: entre(enPasos(alto), 1, MAX_ALTO) }));
 
 // Subir o bajar un módulo en el orden de lectura. Es lo que se usa en celular,
 // donde no hay grilla de dos dimensiones para arrastrar nada: intercambia el

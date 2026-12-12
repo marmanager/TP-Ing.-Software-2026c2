@@ -13,6 +13,7 @@
 // la derecha (arrastrar a la izquierda lo agranda).
 
 import { useEffect, useState } from "react";
+import { arrastrar } from "@/lib/arrastrar";
 
 const acotar = (n, minimo, maximo) => Math.round(Math.min(maximo, Math.max(minimo, n)));
 
@@ -53,24 +54,17 @@ export default function BordeParaAchicar({ barra, variable, ancho, cambiar, lado
     const desde = e.clientX;
     let ultimo = ancho;
     setArrastrando(true);
-    // Mientras se arrastra, el cursor y la selección de texto son del borde
-    // en toda la pantalla, aunque el mouse se salga de la línea.
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-    const mover = (ev) => {
-      ultimo = acotar(ancho + signo * (ev.clientX - desde), minimo, maximo);
-      elemento.style.setProperty(variable, String(ultimo));
-    };
-    const soltar = () => {
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-      window.removeEventListener("pointermove", mover);
-      window.removeEventListener("pointerup", soltar);
-      setArrastrando(false);
-      cambiar(ultimo);
-    };
-    window.addEventListener("pointermove", mover);
-    window.addEventListener("pointerup", soltar);
+    arrastrar(
+      "col-resize",
+      (ev) => {
+        ultimo = acotar(ancho + signo * (ev.clientX - desde), minimo, maximo);
+        elemento.style.setProperty(variable, String(ultimo));
+      },
+      () => {
+        setArrastrando(false);
+        cambiar(ultimo);
+      },
+    );
   };
 
   const alTeclado = (e) => {

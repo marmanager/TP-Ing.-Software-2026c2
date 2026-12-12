@@ -24,7 +24,6 @@ import { describe, expect, test } from "@jest/globals";
 import {
   aQueContesto,
   cuandoContesto,
-  linkParaContestar,
   loQueEscribio,
   respuestaDelTurno,
   conversacion,
@@ -32,6 +31,7 @@ import {
   respuestasPendientes,
   agruparPorCliente,
 } from "../../src/lib/recordatorios.js";
+import { linkDeWhatsAppA } from "../../src/lib/seguimiento.js";
 
 // El 14 de octubre de 2026 a las 9:00 en Argentina.
 const AHORA = Date.parse("2026-10-14T12:00:00+00:00");
@@ -179,12 +179,12 @@ describe("Historia: las respuestas del cliente", () => {
 
   test("el enlace de wa.me se arma con el número internacional", () => {
     // Como se guarda desde B-1b, o como se ve en pantalla: el mismo link.
-    expect(linkParaContestar("5493414567890")).toBe("https://wa.me/5493414567890");
-    expect(linkParaContestar("+54 9 341 456 7890")).toBe("https://wa.me/5493414567890");
-    expect(linkParaContestar("+598 94 123 456")).toBe("https://wa.me/59894123456");
+    expect(linkDeWhatsAppA("5493414567890")).toBe("https://wa.me/5493414567890");
+    expect(linkDeWhatsAppA("+54 9 341 456 7890")).toBe("https://wa.me/5493414567890");
+    expect(linkDeWhatsAppA("+598 94 123 456")).toBe("https://wa.me/59894123456");
     // Uno de antes, sin código de país: no se arma, no se adivina el país.
-    expect(linkParaContestar("3414567890")).toBeNull();
-    expect(linkParaContestar(null)).toBeNull();
+    expect(linkDeWhatsAppA("3414567890")).toBeNull();
+    expect(linkDeWhatsAppA(null)).toBeNull();
   });
 
   test("el texto del cliente se muestra tal cual", () => {

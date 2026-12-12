@@ -10,6 +10,30 @@ const formatosDe = (locale) => formatos[locale] ??= {
   mes: new Intl.DateTimeFormat(locale, { month: "short", year: "numeric", timeZone: "UTC" }),
 };
 
+// Cuanto más largo el período, más grueso el intervalo.
+export function agrupacionPara(periodo) {
+  const dias = (Date.parse(periodo.hasta) - Date.parse(periodo.desde)) / DIA + 1;
+  return dias <= 62 ? "día" : dias <= 366 ? "semana" : dias <= 1826 ? "mes" : "año";
+}
+
+// Suma cada fila diaria ({ fecha, [valor] }) al intervalo que la contiene.
+export function acumular(puntos, filas, periodo, campo, valor = (fila) => fila[campo]) {
+  let indice = 0;
+  for (const fila of [...filas].sort((a, b) => a.fecha.localeCompare(b.fecha))) {
+    if (fila.fecha < periodo.desde || fila.fecha > periodo.hasta) continue;
+    while (puntos[indice] && puntos[indice].hasta < fila.fecha) indice++;
+    if (puntos[indice]) puntos[indice][campo] += valor(fila);
+  }
+  return puntos;
+}
+
+// Para los cálculos del modo de ejemplo: filas del negocio activo, el día
+// argentino (UTC-3) de un instante, y un Map de fecha → valor como lista.
+export const delNegocio = (datos) => (fila) => !fila.negocio_id || fila.negocio_id === datos.negocio?.id;
+export const diaArgentino = (instante) => fechaISO(instante - 3 * 3_600_000);
+export const porFecha = (mapa, campo, convertir = (v) => v) =>
+  [...mapa].sort(([a], [b]) => a.localeCompare(b)).map(([fecha, v]) => ({ fecha, [campo]: convertir(v) }));
+
 // Semanas desde el lunes. Los extremos se recortan al período seleccionado.
 export function intervalosDashboard(periodo, agrupacion, locale = "es-AR", t = tCastellano) {
   const { corta, mes } = formatosDe(locale);

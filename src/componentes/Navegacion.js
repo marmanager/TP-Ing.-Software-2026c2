@@ -38,7 +38,7 @@ import Icono from "./Icono";
 import BordeParaAchicar, { useAnchoDeBarra } from "./BordeParaAchicar";
 import { useAuth } from "@/lib/auth";
 import { textoDeError } from "@/lib/idioma";
-import { ErrorGeneral } from "./ui";
+import { AvatarNegocio, ErrorGeneral } from "./ui";
 import { puede } from "@/lib/permisos";
 import { useDatos } from "@/lib/datos";
 import { estaPrendido, hijosActivos, palabraDeBarra } from "@/lib/modulos";
@@ -240,33 +240,12 @@ function BotonSalirDeVista({ salir, saliendo, errorAlSalir, grande = false, solo
 // se mira. El nombre, como las secciones, se apaga al achicar la barra.
 function Encabezado({ negocio, enVista }) {
   const { t } = useIdioma();
-  if (!enVista) {
-    return (
-      <div className="mb-6 flex items-center gap-3 pl-1.5">
-        {/* La foto va sin texto alternativo a propósito: el nombre del
-            negocio está al lado, y describirla otra vez haría que un lector
-            de pantalla lo diga dos veces seguidas. */}
-        {negocio?.foto ? (
-          <img src={negocio.foto} alt="" className="size-11 shrink-0 rounded-campo object-cover" />
-        ) : (
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-campo bg-azul text-white">
-            <Icono nombre="tienda" />
-          </span>
-        )}
-        <span style={PALABRA} className={`${CLASE_PALABRA} flex-1 font-titulo font-extrabold text-subtitulo leading-tight`}>
-          {negocio?.nombre ?? t("negocio.titulo")}
-        </span>
-      </div>
-    );
-  }
   return (
     <div className="mb-6 flex items-center gap-3 pl-1.5">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-campo bg-espera text-white">
-          <Icono nombre="ojo" />
-        </span>
-        <span style={PALABRA} className={`${CLASE_PALABRA} flex-1 font-titulo font-extrabold text-subtitulo leading-tight`}>
-          {t("vistaMaestra.titulo")}
-        </span>
+      <AvatarNegocio negocio={negocio} enVista={enVista} className="size-11" />
+      <span style={PALABRA} className={`${CLASE_PALABRA} flex-1 font-titulo font-extrabold text-subtitulo leading-tight`}>
+        {enVista ? t("vistaMaestra.titulo") : negocio?.nombre ?? t("negocio.titulo")}
+      </span>
     </div>
   );
 }
@@ -537,21 +516,7 @@ function PanelDeSecciones({ destinos, ruta, negocio, enVista, alCerrar }) {
     >
       <div className="mb-6 flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          {enVista ? (
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-campo bg-espera text-white">
-              <Icono nombre="ojo" />
-            </span>
-          ) : negocio?.foto ? (
-            <img
-              src={negocio.foto}
-              alt=""
-              className="size-11 shrink-0 rounded-campo object-cover"
-            />
-          ) : (
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-campo bg-azul text-white">
-              <Icono nombre="tienda" />
-            </span>
-          )}
+          <AvatarNegocio negocio={negocio} enVista={enVista} className="size-11" />
           <div className="min-w-0">
             <h2 id="panel-secciones-titulo" className="text-seccion">
               {t("navegacion.todasLasSecciones")}

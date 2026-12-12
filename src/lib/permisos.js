@@ -10,8 +10,6 @@
 
 import { tCastellano } from "./idioma.js";
 
-export const GRUPOS = ["Casos", "Presupuesto", "Cobros", "Clientes", "Agenda", "Inventario", "Sedes", "Equipo", "Negocio"];
-
 export const PERMISOS = [
   { clave: "ver_todos_los_casos", grupo: "Casos", nombre: "Ver todos los casos", descripcion: "Ver todos los casos del negocio. Sin este permiso, solo los casos asignados." },
   { clave: "crear_casos", grupo: "Casos", nombre: "Abrir casos", descripcion: "Abrir casos nuevos.", implica: ["ver_todos_los_casos"] },
@@ -38,6 +36,9 @@ export const PERMISOS = [
   { clave: "ver_historial", grupo: "Negocio", nombre: "Ver el historial", descripcion: "Ver la pantalla Historial del negocio." },
   { clave: "copia_de_seguridad", grupo: "Negocio", nombre: "Manejar la copia de seguridad", descripcion: "Hacer copias del negocio, configurar la copia automática y restablecer una copia." },
 ];
+
+// Los grupos, en el orden en que aparecen en el catálogo.
+export const GRUPOS = [...new Set(PERMISOS.map((p) => p.grupo))];
 
 const CLAVES = new Set(PERMISOS.map((p) => p.clave));
 
@@ -111,7 +112,6 @@ export function nombreDelRol(rol, t = tCastellano) {
   return clave ? t(`permisos.roles.${clave}`, {}, nombre) : nombre;
 }
 
-export const QUIEN_PUEDE = Object.fromEntries(PERMISOS.map((p) => [p.clave, quienPuede(p.clave)]));
 
 const efectivos = (rol) => (rol?.es_duenio ? PERMISOS.map((p) => p.clave) : rol?.permisos ?? []);
 

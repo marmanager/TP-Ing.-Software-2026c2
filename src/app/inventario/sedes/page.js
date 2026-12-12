@@ -16,13 +16,12 @@ import { textoDeError } from "@/lib/idioma";
 import { conElementos } from "@/lib/conElementos";
 import { puede, quienPuede } from "@/lib/permisos";
 import { mayuscula, vocabulario } from "@/lib/presets";
-import { filtrarProductos, presentacion } from "@/lib/inventario";
+import { detalleDe, filtrarProductos, presentacion } from "@/lib/inventario";
 import { inventarioDeSedes } from "@/lib/sedes";
 import Buscador from "@/componentes/Buscador";
 import Icono from "@/componentes/Icono";
 import Pestanas from "@/componentes/Pestanas";
-import { PILDORA, PILDORA_NO, PILDORA_SI } from "@/componentes/Producto";
-import { Cargando, ErrorGeneral, Vacio } from "@/componentes/ui";
+import { Cargando, ErrorGeneral, Vacio, Opcion } from "@/componentes/ui";
 
 export default function TodasLasSedes() {
   const { usuario, sesion } = useAuth();
@@ -87,15 +86,10 @@ export default function TodasLasSedes() {
             valor={texto}
             alCambiar={setTexto}
           />
-          <button
-            type="button"
-            aria-pressed={soloFaltantes}
-            onClick={() => setSoloFaltantes((v) => !v)}
-            className={`${PILDORA} ${soloFaltantes ? PILDORA_SI : PILDORA_NO}`}
-          >
+          <Opcion forma="pastilla" marcada={soloFaltantes} onClick={() => setSoloFaltantes((v) => !v)}>
             <Icono nombre="alerta" className="size-5" />
             {t("inventario.sedes.soloFaltan")}
-          </button>
+          </Opcion>
         </div>
 
         {visibles.length === 0 ? (
@@ -179,7 +173,7 @@ export default function TodasLasSedes() {
 }
 
 function Detalle({ p }) {
-  const detalle = [p.marca, p.modelo].filter(Boolean).join(" · ");
+  const detalle = detalleDe(p);
   return detalle ? <span className="block text-apoyo font-normal text-tinta-suave">{detalle}</span> : null;
 }
 

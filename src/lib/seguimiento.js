@@ -164,7 +164,8 @@ export const linkDeWhatsApp = (mensaje) =>
   `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
 
 // Lo mismo pero hacia un número concreto: el del negocio, para que el
-// cliente pueda preguntar antes de aprobar.
+// cliente pueda preguntar antes de aprobar. Sin mensaje, abre el chat vacío
+// (para contestarle a mano a alguien).
 //
 // WhatsApp quiere el número internacional, que es como se guarda desde B-1b
 // (5493414567890). Uno de antes, sin código de país, no arma link: antes se
@@ -173,7 +174,7 @@ export const linkDeWhatsApp = (mensaje) =>
 export function linkDeWhatsAppA(telefono, mensaje) {
   const r = normalizarTelefono(telefono);
   if (!r.ok) return null;
-  return `https://wa.me/${r.telefono}?text=${encodeURIComponent(mensaje)}`;
+  return `https://wa.me/${r.telefono}${mensaje === undefined ? "" : `?text=${encodeURIComponent(mensaje)}`}`;
 }
 
 // Llamar. En una computadora puede no hacer nada, y por eso el número se

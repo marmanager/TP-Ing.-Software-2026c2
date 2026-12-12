@@ -17,27 +17,16 @@
 // este archivo y no las pantallas.
 
 import { tCastellano } from "./idioma.js";
+import { cortoDelDia, deClaveDia, duracionDe, nombreDelDia } from "./calendario.js";
+
+export { cortoDelDia, nombreDelDia };
 
 // Los días, en el orden en que los dice la gente: la semana arranca el lunes.
 // getDay() de JavaScript arranca el domingo y devuelve 0, así que la
 // traducción vive acá y no en cada pantalla.
 //
 // Los nombres de los días salen de Intl con el locale de quien mira, no del
-// diccionario: nombreDelDia(1, "en-US") es "Monday". `nombre` y `corto` de
-// cada día quedan en castellano, para los que todavía no pasan locale.
-const capitalizar = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
-
-// diaJs es el de getDay(): 0 domingo. El 7 de enero de 2024 fue domingo.
-export const nombreDelDia = (diaJs, locale = "es-AR") =>
-  capitalizar(
-    new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" }).format(
-      new Date(Date.UTC(2024, 0, 7 + diaJs))
-    )
-  );
-
-// "Lun", "Mié", "Sáb" / "Mon", "Wed", "Sat".
-export const cortoDelDia = (diaJs, locale = "es-AR") => nombreDelDia(diaJs, locale).slice(0, 3);
-
+// diccionario: nombreDelDia(1, "en-US") es "Monday" (calendario.js).
 export const DIAS = [
   ["lun", 1],
   ["mar", 2],
@@ -46,12 +35,7 @@ export const DIAS = [
   ["vie", 5],
   ["sab", 6],
   ["dom", 0],
-].map(([clave, diaJs]) => ({
-  clave,
-  nombre: nombreDelDia(diaJs),
-  corto: cortoDelDia(diaJs),
-  diaJs,
-}));
+].map(([clave, diaJs]) => ({ clave, diaJs }));
 
 export const diaDe = (fecha) => DIAS.find((d) => d.diaJs === fecha.getDay()) ?? null;
 
@@ -63,21 +47,15 @@ export const DURACIONES = [15, 30, 45, 60, 90];
 // Con cuánta anticipación mínima se puede pedir. "Sin mínimo" deja pedir
 // para dentro de un rato, que a un taller de barrio le sirve y a un
 // consultorio no.
-export const ANTICIPACIONES = [0, 2, 24, 48].map((horas) => ({
-  horas,
-  palabra: tCastellano(`turnos.horarios.anticipacion.h${horas}`),
-}));
+export const ANTICIPACIONES = [0, 2, 24, 48].map((horas) => ({ horas }));
 
-// Lo mismo en el idioma de quien mira.
+// Su palabra, en el idioma de quien mira.
 export const palabraDeAnticipacion = (horas, t = tCastellano) =>
   t(`turnos.horarios.anticipacion.h${horas}`);
 
 // Hasta cuándo se puede pedir. Sin tope, alguien podría anotarse para
 // dentro de un año, cuando el negocio no sabe ni si va a abrir ese día.
-export const HORIZONTES = [14, 30, 60, 90].map((dias) => ({
-  dias,
-  palabra: tCastellano(`turnos.horarios.horizonte.d${dias}`),
-}));
+export const HORIZONTES = [14, 30, 60, 90].map((dias) => ({ dias }));
 
 export const palabraDeHorizonte = (dias, t = tCastellano) =>
   t(`turnos.horarios.horizonte.d${dias}`);
@@ -261,7 +239,7 @@ export function huecosLibres({
       empieza: new Date(t.empieza_en).getTime(),
       // Un turno viejo, de cuando esto no existía, ocupa su hueco y nada
       // más: no se le inventa una duración hacia atrás.
-      dura: Number(t.minutos_reservados) > 0 ? Number(t.minutos_reservados) : h.minutos,
+      dura: duracionDe(t, h.minutos),
     }));
 
   const porDia = [];
@@ -292,10 +270,6 @@ export function huecosLibres({
 // como instante. El día se pasa a la medianoche local, que es como lo arma
 // huecosLibres() y lo que esperan semanasDelMes() y mesesConLugar().
 export function agendaDeLaApi(datos) {
-  const fechaLocal = (texto) => {
-    const [anio, mes, dia] = String(texto).split("-").map(Number);
-    return new Date(anio, mes - 1, dia);
-  };
   return {
     sirve: true,
     negocio_nombre: datos?.negocio?.nombre ?? null,
@@ -303,7 +277,7 @@ export function agendaDeLaApi(datos) {
     rubro: datos?.negocio?.rubro ?? null,
     horarios: datos?.horarios ?? null,
     dias: (datos?.dias ?? []).map((d) => ({
-      fecha: fechaLocal(d.fecha),
+      fecha: deClaveDia(d.fecha),
       huecos: (d.huecos ?? []).map((h) => new Date(h)),
     })),
   };

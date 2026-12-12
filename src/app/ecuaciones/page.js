@@ -15,7 +15,6 @@ import {
 import { Boton, Campo, Cargando, ErrorGeneral, Tarjeta, TituloPantalla, TituloSeccion, Vacio } from "@/componentes/ui";
 
 const vacia = () => ({ nombre: "", formula: "", descripcion: "", categoria: "", unidad_resultado: "", variables: [], dependencias: [] });
-const idNuevo = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 const CLASE_ENTRADA = "mt-2 block min-h-12 w-full rounded-campo border-2 border-borde-fuerte bg-tarjeta px-4 py-3";
 
 export default function Ecuaciones() {
@@ -108,7 +107,7 @@ export default function Ecuaciones() {
                       <Boton variante="plano" onClick={() => setPantalla({ tipo: "editar", ecuacion })}>{t("ecuaciones.editar")}</Boton>
                       <Boton variante="plano" onClick={() => setPantalla({ tipo: "crear", ecuacion: {
                         ...ecuacion, id: undefined, nombre: t("ecuaciones.copia", { nombre: ecuacion.nombre }),
-                        variables: (ecuacion.variables ?? []).map((v) => ({ ...v, id: idNuevo() })),
+                        variables: (ecuacion.variables ?? []).map((v) => ({ ...v, id: crypto.randomUUID() })),
                       } })}>{t("ecuaciones.duplicar")}</Boton>
                       <Boton variante="peligro" onClick={() => { setBorrando(ecuacion.id); setErrorBorrado(null); }}>{t("ecuaciones.eliminar")}</Boton>
                     </div>
@@ -166,7 +165,7 @@ function Editor({ inicial, ecuaciones, titulo, alGuardar, alCancelar }) {
   }
 
   function guardarVariable() {
-    const nueva = { ...variable, id: editandoVariable === "nueva" ? idNuevo() : editandoVariable };
+    const nueva = { ...variable, id: editandoVariable === "nueva" ? crypto.randomUUID() : editandoVariable };
     const lista = editandoVariable === "nueva" ? [...form.variables, nueva] : form.variables.map((v) => v.id === editandoVariable ? nueva : v);
     const error = errorDeVariables(lista, t);
     if (error) return setErrores((e) => ({ ...e, variables: error }));

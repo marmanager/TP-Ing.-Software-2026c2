@@ -50,13 +50,10 @@ import Icono from "@/componentes/Icono";
 import Pestanas from "@/componentes/Pestanas";
 import VincularGoogleCalendar from "@/componentes/VincularGoogleCalendar";
 import SemanaDeTurnos from "@/componentes/SemanaDeTurnos";
-import { Boton, Cargando, Vacio } from "@/componentes/ui";
+import { Boton, Cargando, Vacio, Opcion } from "@/componentes/ui";
 
 const CAMPO =
   "mt-1 block rounded-campo border-2 border-borde-fuerte bg-tarjeta px-3 min-h-12 text-cuerpo";
-
-// Los selectores de mes y año miden lo que mide su contenido.
-const CLASE_SELECT = CAMPO;
 
 // El de elegir día, en cambio, va a todo el ancho: con el teléfono parado es
 // el control principal de la pantalla y la cartilla pide ancho completo.
@@ -135,21 +132,10 @@ export default function Calendario() {
             ["mes", tr("agenda.calendario.mensual"), "calendario"],
             ["semana", tr("agenda.calendario.semanal"), "reloj"],
           ].map(([clave, palabra, icono]) => (
-            <button
-              key={clave}
-              type="button"
-              aria-pressed={vista === clave}
-              onClick={() => setVista(clave)}
-              className={[
-                "flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 px-4 text-etiqueta",
-                vista === clave
-                  ? "border-azul bg-azul-claro font-bold text-azul"
-                  : "border-borde bg-tarjeta text-tinta-media hover:bg-superficie",
-              ].join(" ")}
-            >
+            <Opcion key={clave} forma="pastilla" marcada={vista === clave} onClick={() => setVista(clave)}>
               <Icono nombre={icono} className="size-5" />
               {palabra}
-            </button>
+            </Opcion>
           ))}
         </div>
 
@@ -166,7 +152,7 @@ export default function Calendario() {
                 <input
                   id="cal-semana"
                   type="date"
-                  className={CLASE_SELECT}
+                  className={CAMPO}
                   value={elegido}
                   onChange={(e) => e.target.value && irA(e.target.value)}
                 />
@@ -227,7 +213,7 @@ export default function Calendario() {
             </label>
             <select
               id="cal-mes"
-              className={`${CLASE_SELECT} first-letter:uppercase`}
+              className={`${CAMPO} first-letter:uppercase`}
               value={mirando.mes}
               onChange={(e) => setMirando({ ...mirando, mes: Number(e.target.value) })}
             >
@@ -245,7 +231,7 @@ export default function Calendario() {
             </label>
             <select
               id="cal-anio"
-              className={CLASE_SELECT}
+              className={CAMPO}
               value={mirando.anio}
               onChange={(e) => setMirando({ ...mirando, anio: Number(e.target.value) })}
             >

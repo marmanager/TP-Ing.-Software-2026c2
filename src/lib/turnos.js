@@ -18,41 +18,17 @@
 // escáner lee el código fuente y un `text-${x}` no generaría nada.
 
 import { tCastellano } from "./idioma.js";
+import { conClave } from "./listas.js";
 
-export const ESTADOS_TURNO = {
-  agendado: {
-    clave: "agendado",
-    palabra: tCastellano("agenda.estado.agendado.palabra"),
-    icono: "reloj",
-    texto: "text-tinta-media",
-    significado: tCastellano("agenda.estado.agendado.significado"),
-  },
-  confirmado: {
-    clave: "confirmado",
-    palabra: tCastellano("agenda.estado.confirmado.palabra"),
-    icono: "listo",
-    texto: "text-completo",
-    significado: tCastellano("agenda.estado.confirmado.significado"),
-  },
-  cancelado: {
-    clave: "cancelado",
-    palabra: tCastellano("agenda.estado.cancelado.palabra"),
-    icono: "cruz",
-    texto: "text-tinta-suave line-through",
-    significado: tCastellano("agenda.estado.cancelado.significado"),
-  },
-  atendido: {
-    clave: "atendido",
-    palabra: tCastellano("agenda.estado.atendido.palabra"),
-    icono: "persona-check",
-    texto: "text-tinta-suave",
-    significado: tCastellano("agenda.estado.atendido.significado"),
-  },
-};
+export const ESTADOS_TURNO = conClave({
+  agendado: { icono: "reloj", texto: "text-tinta-media" },
+  confirmado: { icono: "listo", texto: "text-completo" },
+  cancelado: { icono: "cruz", texto: "text-tinta-suave line-through" },
+  atendido: { icono: "persona-check", texto: "text-tinta-suave" },
+});
 
-// Las palabras salen del diccionario (agenda.estado.*): en ESTADOS_TURNO están
-// en castellano, que es lo que leen los tests y los que todavía no pasan `t`;
-// estadoDeTurno(estado, t) las da en el idioma de quien mira.
+// La palabra y el significado salen del diccionario (agenda.estado.*), en el
+// idioma de t; sin t, en castellano.
 export function estadoDeTurno(estado, t = tCastellano) {
   const e = ESTADOS_TURNO[estado] ?? ESTADOS_TURNO.agendado;
   return {

@@ -11,7 +11,7 @@ import {
   pagosEnLinea,
   vueltaDeMercadoPago,
 } from "../src/lib/pagos.js";
-import { hayPagosEnCamino, mensajeDePago, montoParaPedir, cuentaDelCaso } from "../src/lib/cobros.js";
+import { hayPagosEnCamino, mensajeDePago, montoSugerido, cuentaDelCaso } from "../src/lib/cobros.js";
 
 const API = "https://api.ejemplo";
 
@@ -22,14 +22,11 @@ const API = "https://api.ejemplo";
 test("sin API no se puede, y se dice por qué", () => {
   const r = pagosEnLinea({ api: null });
   assert.equal(r.disponible, false);
-  assert.ok(r.motivo);
+  assert.ok(r.motivoClave);
 });
 
 test("con la API configurada, es de verdad", () => {
-  assert.deepEqual(pagosEnLinea({ api: API }), {
-    disponible: true,
-    motivo: null,
-  });
+  assert.deepEqual(pagosEnLinea({ api: API }), { disponible: true });
 });
 
 test("una URL de Vercel de la app no se toma por la API de pagos", () => {
@@ -51,8 +48,8 @@ test("se ofrece pedir lo que falta, sin volver a pedir lo que ya se está espera
       { monto: 30000, estado: "pendiente", medio: "link" },
     ],
   });
-  assert.equal(montoParaPedir(cuenta), 30000);
-  assert.equal(montoParaPedir(cuentaDelCaso({ aprobado: 100, cobros: [{ monto: 100, estado: "pagado" }] })), null);
+  assert.equal(montoSugerido(cuenta), 30000);
+  assert.equal(montoSugerido(cuentaDelCaso({ aprobado: 100, cobros: [{ monto: 100, estado: "pagado" }] })), null);
 });
 
 test("se pregunta a la base sólo mientras haya un pago en línea esperando", () => {

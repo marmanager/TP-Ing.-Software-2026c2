@@ -96,3 +96,22 @@ export async function verTexto(texto) {
 export async function noVerTexto(texto) {
   await expect($("body")).not.toHaveText(expect.stringContaining(texto));
 }
+
+// El recordatorio del turno pide la dirección del negocio (082) y la siembra
+// no la trae: se carga en Mi negocio, como lo haría la dueña.
+export async function cargarLaDireccion(direccion = "Av. Pellegrini 1520, Rosario") {
+  await browser.url("/negocio");
+  await tid("negocio-editar").click();
+  await reemplazarTexto("#negocio-direccion", direccion);
+  await tid("negocio-guardar").click();
+  await verTexto(`Dirección: ${direccion}`);
+}
+
+// Sin horarios guardados (la siembra no los trae), el turno se anota con un
+// datetime-local; con ellos, eligiendo día y hora con botones.
+export async function guardarLosHorariosDeFabrica() {
+  await browser.url("/negocio/horarios");
+  await tid("horarios-configurar").click();
+  await tid("horarios-guardar").click();
+  await verTexto("Listo, tus horarios quedaron guardados.");
+}

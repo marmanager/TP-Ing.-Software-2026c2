@@ -19,23 +19,32 @@ const hora = (d, locale = "es-AR") =>
 const dia = (d, locale = "es-AR") =>
   new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(d);
 
+const conNombre = (d, locale) =>
+  new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(d);
+
 const mismoDia = (a, b) => a.toDateString() === b.toDateString();
+
+// "hoy", el día vecino (desfase -1 es ayer, +1 es mañana) o, si no, resto(d).
+function relativo(iso, desfase, hoy, vecino, resto) {
+  const d = new Date(iso);
+  const otro = new Date();
+  if (mismoDia(d, otro)) return hoy;
+  otro.setDate(otro.getDate() + desfase);
+  return mismoDia(d, otro) ? vecino : resto(d);
+}
+
+// Cuántos días pasaron, para decidir si algo se está atrasando.
+export const diasDesde = (iso) => Math.floor((Date.now() - new Date(iso)) / 86400000);
 
 // Las palabras ("Hoy", "Ayer", "hace 3 días") salen del diccionario
 // (fechas.*) con el `t` de quien mira, que va después del locale.
 export function cuando(iso, locale = "es-AR", t = tCastellano) {
-  const d = new Date(iso);
-  const ahora = new Date();
-  const ayer = new Date(ahora);
-  ayer.setDate(ahora.getDate() - 1);
-
-  if (mismoDia(d, ahora)) return t("fechas.hoyHora", { hora: hora(d, locale) });
-  if (mismoDia(d, ayer)) return t("fechas.ayerHora", { hora: hora(d, locale) });
-  return dia(d, locale);
+  const h = hora(new Date(iso), locale);
+  return relativo(iso, -1, t("fechas.hoyHora", { hora: h }), t("fechas.ayerHora", { hora: h }), (d) => dia(d, locale));
 }
 
 export function haceCuanto(iso, t = tCastellano) {
-  const dias = Math.floor((Date.now() - new Date(iso)) / 86400000);
+  const dias = diasDesde(iso);
   if (dias <= 0) return t("fechas.abiertoHoy");
   if (dias === 1) return t("fechas.abiertoAyer");
   return t("fechas.abiertoHace", { n: dias });
@@ -43,43 +52,18 @@ export function haceCuanto(iso, t = tCastellano) {
 
 export const horaYMinutos = (iso, locale = "es-AR") => hora(new Date(iso), locale);
 
-export function diaLargo(iso, locale = "es-AR", t = tCastellano) {
-  const d = new Date(iso);
-  const ahora = new Date();
-  if (mismoDia(d, ahora)) return t("fechas.hoy");
-  const manana = new Date(ahora);
-  manana.setDate(ahora.getDate() + 1);
-  if (mismoDia(d, manana)) return t("fechas.manana");
-  return new Intl.DateTimeFormat(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(d);
-}
+export const diaLargo = (iso, locale = "es-AR", t = tCastellano) =>
+  relativo(iso, 1, t("fechas.hoy"), t("fechas.manana"), (d) => conNombre(d, locale));
 
 // Lo mismo que diaLargo() para meter en medio de una frase: "hoy", "mañana" o
 // el día con su nombre ("martes, 20 de octubre"; en inglés "Tuesday, October
 // 20", que lleva mayúscula también en medio de una frase).
-export function diaLargoEnFrase(iso, locale = "es-AR", t = tCastellano) {
-  const d = new Date(iso);
-  const ahora = new Date();
-  if (mismoDia(d, ahora)) return t("fechas.hoyEnFrase");
-  const manana = new Date(ahora);
-  manana.setDate(ahora.getDate() + 1);
-  if (mismoDia(d, manana)) return t("fechas.mananaEnFrase");
-  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(d);
-}
+export const diaLargoEnFrase = (iso, locale = "es-AR", t = tCastellano) =>
+  relativo(iso, 1, t("fechas.hoyEnFrase"), t("fechas.mananaEnFrase"), (d) => conNombre(d, locale));
 
 // Lo mismo, mirando para atrás: "hoy", "ayer" o el día con su nombre.
-export function diaPasadoEnFrase(iso, locale = "es-AR", t = tCastellano) {
-  const d = new Date(iso);
-  const ahora = new Date();
-  if (mismoDia(d, ahora)) return t("fechas.hoyEnFrase");
-  const ayer = new Date(ahora);
-  ayer.setDate(ahora.getDate() - 1);
-  if (mismoDia(d, ayer)) return t("fechas.ayerEnFrase");
-  return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(d);
-}
+export const diaPasadoEnFrase = (iso, locale = "es-AR", t = tCastellano) =>
+  relativo(iso, -1, t("fechas.hoyEnFrase"), t("fechas.ayerEnFrase"), (d) => conNombre(d, locale));
 
 export const paraInput = (d = new Date()) => {
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -88,45 +72,24 @@ export const paraInput = (d = new Date()) => {
 
 // Para lo que ya pasó: "Hoy", "Ayer", o el día con su nombre. diaLargo() es
 // para la agenda, que mira hacia adelante y dice "Mañana".
-export function diaPasado(iso, locale = "es-AR", t = tCastellano) {
-  const d = new Date(iso);
-  const ahora = new Date();
-  if (mismoDia(d, ahora)) return t("fechas.hoy");
-  const ayer = new Date(ahora);
-  ayer.setDate(ahora.getDate() - 1);
-  if (mismoDia(d, ayer)) return t("fechas.ayer");
-  return new Intl.DateTimeFormat(locale, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  }).format(d);
-}
+export const diaPasado = (iso, locale = "es-AR", t = tCastellano) =>
+  relativo(iso, -1, t("fechas.hoy"), t("fechas.ayer"), (d) => conNombre(d, locale));
 
 // Un día pasado para meter en medio de una frase: "hoy", "ayer" o "el 2 de
 // septiembre". Así se lee "Cliente desde hoy" y "Abierto el 2 de
 // septiembre", sin la hora, que en esas frases sobra.
-export function elDia(iso, locale = "es-AR", t = tCastellano) {
-  const d = new Date(iso);
-  const ahora = new Date();
-  if (mismoDia(d, ahora)) return t("fechas.hoyEnFrase");
-  const ayer = new Date(ahora);
-  ayer.setDate(ahora.getDate() - 1);
-  if (mismoDia(d, ayer)) return t("fechas.ayerEnFrase");
-  return t("fechas.elDia", { dia: dia(d, locale) });
-}
+export const elDia = (iso, locale = "es-AR", t = tCastellano) =>
+  relativo(iso, -1, t("fechas.hoyEnFrase"), t("fechas.ayerEnFrase"), (d) => t("fechas.elDia", { dia: dia(d, locale) }));
 
 // Hace cuánto que pasó algo, para meter en medio de una frase: "hoy", "ayer"
 // o "hace 12 días". haceCuanto() dice lo mismo pero ya armado para un caso
 // ("Abierto hace 12 días").
 export function cuantoHace(iso, t = tCastellano) {
-  const dias = Math.floor((Date.now() - new Date(iso)) / 86400000);
+  const dias = diasDesde(iso);
   if (dias <= 0) return t("fechas.hoyEnFrase");
   if (dias === 1) return t("fechas.ayerEnFrase");
   return t("fechas.haceDias", { n: dias });
 }
-
-// Cuántos días pasaron, para decidir si algo se está atrasando.
-export const diasDesde = (iso) => Math.floor((Date.now() - new Date(iso)) / 86400000);
 
 // ------------------------------------------------------------
 // Días del calendario ("2026-10-13"), para cuándo le toca volver

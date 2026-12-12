@@ -11,11 +11,11 @@ import { useTitulo } from "@/lib/useTitulo";
 import { nombreDelRol, puede, quienPuede } from "@/lib/permisos";
 import { useIdioma } from "@/lib/useIdioma";
 import Icono from "@/componentes/Icono";
-import { Cargando, Tarjeta, TituloPantalla, Vacio } from "@/componentes/ui";
+import { Cargando, Tarjeta, TituloPantalla, Vacio, Volver } from "@/componentes/ui";
 
 export default function Roles() {
   const datos = useDatos();
-  const { usuario, haySupabase } = useAuth();
+  const { usuario, hayApi } = useAuth();
   const { t } = useIdioma();
   useTitulo(t("negocio.roles.titulo"));
   const puedeManejar = puede(usuario, "manejar_roles");
@@ -23,14 +23,14 @@ export default function Roles() {
 
   // Se vuelven a pedir si una recarga de los datos los dejó sin leer.
   useEffect(() => {
-    if (haySupabase && sinRoles) datos.cargarRoles();
+    if (hayApi && sinRoles) datos.cargarRoles();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [haySupabase, sinRoles]);
+  }, [hayApi, sinRoles]);
 
-  if (!haySupabase) {
+  if (!hayApi) {
     return (
       <>
-        <Volver />
+        <Volver href="/negocio">{t("negocio.volver")}</Volver>
         <TituloPantalla>{t("negocio.roles.titulo")}</TituloPantalla>
         <Vacio icono="candado" titulo={t("negocio.roles.requiere")}>
           {t("negocio.roles.requiereTexto")}
@@ -42,7 +42,7 @@ export default function Roles() {
 
   return (
     <>
-      <Volver />
+      <Volver href="/negocio">{t("negocio.volver")}</Volver>
       <TituloPantalla apoyo={t("negocio.roles.apoyo")}>{t("negocio.roles.titulo")}</TituloPantalla>
 
       {puedeManejar ? (
@@ -80,15 +80,5 @@ export default function Roles() {
         ))}
       </ul>
     </>
-  );
-}
-
-function Volver() {
-  const { t } = useIdioma();
-  return (
-    <Link href="/negocio" className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul">
-      <Icono nombre="volver" />
-      {t("negocio.volver")}
-    </Link>
   );
 }

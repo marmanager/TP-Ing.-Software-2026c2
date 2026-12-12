@@ -10,23 +10,15 @@ export function unicosPorId(lista = []) {
   });
 }
 
-export function reemplazarUnicoPorId(lista = [], item) {
-  if (!item?.id) return unicosPorId(lista);
+// Un catálogo { clave: datos } con la clave también adentro de cada entrada,
+// sin escribirla dos veces.
+export const conClave = (tabla) =>
+  Object.fromEntries(Object.entries(tabla).map(([clave, v]) => [clave, { clave, ...v }]));
 
-  let reemplazado = false;
-  const vistos = new Set();
-  const resultado = [];
-  for (const actual of lista) {
-    if (actual?.id === item.id) {
-      if (!reemplazado) {
-        resultado.push(item);
-        vistos.add(item.id);
-        reemplazado = true;
-      }
-    } else if (actual?.id && !vistos.has(actual.id)) {
-      resultado.push(actual);
-      vistos.add(actual.id);
-    }
-  }
-  return reemplazado ? resultado : [item, ...resultado];
+export function reemplazarUnicoPorId(lista = [], item) {
+  const unicos = unicosPorId(lista);
+  if (!item?.id) return unicos;
+  const estaba = unicos.some((actual) => actual.id === item.id);
+  const resultado = unicos.map((actual) => (actual.id === item.id ? item : actual));
+  return estaba ? resultado : [item, ...resultado];
 }

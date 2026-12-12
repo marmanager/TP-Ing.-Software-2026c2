@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { misTurnosEnLanding } from "@/lib/datos";
 import { diaLargo } from "@/lib/fechas";
 import { ESTADOS_TURNO, estadoDeTurno } from "@/lib/turnos";
@@ -9,7 +8,8 @@ import { textoDeError } from "@/lib/idioma";
 import { traducirSeccion, SECCIONES } from "@/lib/landing";
 import { comoHora } from "@/componentes/CalendarioDeTurnos";
 import Icono from "@/componentes/Icono";
-import { Boton } from "@/componentes/ui";
+import { FallaConReintento } from "@/componentes/ui";
+import { useLoSuyo } from "./useLoSuyo";
 
 // "Mis turnos", en la landing: los próximos turnos del cliente (los pasados y
 // los cancelados no vienen: lo decide la base). Cancelar desde acá queda
@@ -22,42 +22,13 @@ const CONFIRMADO = ESTADOS_TURNO.confirmado;
 
 export default function SeccionMisTurnos({ codigo, negocio, alVencer, reservas }) {
   const { locale, t } = useIdioma();
-  const [turnos, setTurnos] = useState(null);
-  const [problema, setProblema] = useState(null);
-  const [vuelta, setVuelta] = useState(0);
-
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      const r = await misTurnosEnLanding(codigo);
-      if (!vivo) return;
-      if (r.ok) setTurnos(r.turnos);
-      else if (r.codigo === "llave_vencida") alVencer({ codigo: r.codigo, mensaje: r.mensaje });
-      else setProblema({ codigo: r.codigo, mensaje: r.mensaje });
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, [codigo, vuelta, reservas, alVencer]);
+  const { datos: turnos, problema, probarDeNuevo } = useLoSuyo(() => misTurnosEnLanding(codigo), "turnos", alVencer, [codigo, reservas]);
 
   if (problema) {
     return (
-      <div className="mt-2">
-        <p role="alert" className="flex items-start gap-2 font-bold text-rojo">
-          <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-          <span>{textoDeError(t, problema)}</span>
-        </p>
-        <Boton
-          icono="deshacer"
-          className="mt-4"
-          onClick={() => {
-            setProblema(null);
-            setVuelta((v) => v + 1);
-          }}
-        >
-          {t("landing.casos.probar")}
-        </Boton>
-      </div>
+      <FallaConReintento probar={t("landing.casos.probar")} alProbar={probarDeNuevo}>
+        {textoDeError(t, problema)}
+      </FallaConReintento>
     );
   }
 

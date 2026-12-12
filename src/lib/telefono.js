@@ -39,38 +39,38 @@ import { tCastellano } from "./idioma.js";
 // del principio de un número completo.
 export const PAISES = [
   {
-    codigo: "AR", nombre: "Argentina", bandera: "🇦🇷", prefijo: "54", celular: "9", digitos: 10,
+    codigo: "AR", bandera: "🇦🇷", prefijo: "54", celular: "9", digitos: 10,
     // Las características empiezan con 1, 2 o 3, y ninguna es 15.
     patron: "(?:1[0-46-9]|[23][0-9])[0-9]{8}",
-    formato: "Característica y número, sin el 0 ni el 15.", ejemplo: "341 456 7890",
+    ejemplo: "341 456 7890",
   },
   {
-    codigo: "UY", nombre: "Uruguay", bandera: "🇺🇾", prefijo: "598", celular: "", digitos: 8,
-    patron: "9[0-9]{7}", formato: "El celular sin el 0 de adelante.", ejemplo: "94 123 456",
+    codigo: "UY", bandera: "🇺🇾", prefijo: "598", celular: "", digitos: 8,
+    patron: "9[0-9]{7}", ejemplo: "94 123 456",
   },
   {
-    codigo: "CL", nombre: "Chile", bandera: "🇨🇱", prefijo: "56", celular: "", digitos: 9,
-    patron: "9[0-9]{8}", formato: "El celular, con el 9 de adelante.", ejemplo: "9 6123 4567",
+    codigo: "CL", bandera: "🇨🇱", prefijo: "56", celular: "", digitos: 9,
+    patron: "9[0-9]{8}", ejemplo: "9 6123 4567",
   },
   {
-    codigo: "BR", nombre: "Brasil", bandera: "🇧🇷", prefijo: "55", celular: "", digitos: 11,
-    patron: "[1-9]{2}9[0-9]{8}", formato: "DDD y número, con el 9 del celular.", ejemplo: "11 91234 5678",
+    codigo: "BR", bandera: "🇧🇷", prefijo: "55", celular: "", digitos: 11,
+    patron: "[1-9]{2}9[0-9]{8}", ejemplo: "11 91234 5678",
   },
   {
-    codigo: "PY", nombre: "Paraguay", bandera: "🇵🇾", prefijo: "595", celular: "", digitos: 9,
-    patron: "9[0-9]{8}", formato: "El celular sin el 0 de adelante.", ejemplo: "981 123 456",
+    codigo: "PY", bandera: "🇵🇾", prefijo: "595", celular: "", digitos: 9,
+    patron: "9[0-9]{8}", ejemplo: "981 123 456",
   },
   {
-    codigo: "BO", nombre: "Bolivia", bandera: "🇧🇴", prefijo: "591", celular: "", digitos: 8,
-    patron: "[67][0-9]{7}", formato: "Los ocho dígitos del celular.", ejemplo: "712 34567",
+    codigo: "BO", bandera: "🇧🇴", prefijo: "591", celular: "", digitos: 8,
+    patron: "[67][0-9]{7}", ejemplo: "712 34567",
   },
   {
-    codigo: "ES", nombre: "España", bandera: "🇪🇸", prefijo: "34", celular: "", digitos: 9,
-    patron: "[67][0-9]{8}", formato: "Los nueve dígitos del móvil.", ejemplo: "612 34 56 78",
+    codigo: "ES", bandera: "🇪🇸", prefijo: "34", celular: "", digitos: 9,
+    patron: "[67][0-9]{8}", ejemplo: "612 34 56 78",
   },
   {
-    codigo: "US", nombre: "Estados Unidos", bandera: "🇺🇸", prefijo: "1", celular: "", digitos: 10,
-    patron: "[2-9][0-9]{2}[2-9][0-9]{6}", formato: "Código de área y número.", ejemplo: "201 555 0123",
+    codigo: "US", bandera: "🇺🇸", prefijo: "1", celular: "", digitos: 10,
+    patron: "[2-9][0-9]{2}[2-9][0-9]{6}", ejemplo: "201 555 0123",
   },
 ];
 
@@ -87,10 +87,10 @@ const soloDigitos = (texto) => String(texto ?? "").replace(/\D/g, "");
 export const paisPorCodigo = (codigo) => PAISES.find((p) => p.codigo === codigo) ?? null;
 
 // El nombre y el formato de cada país, en el idioma de quien mira. La tabla
-// de PAISES queda como está (es la misma que la de la API): la traducción se
-// busca por el código del país.
-const nombreDe = (p, t) => t(`ui.telefono.paises.${p.codigo}.nombre`, {}, p.nombre);
-const formatoDe = (p, t) => t(`ui.telefono.paises.${p.codigo}.formato`, {}, p.formato);
+// de PAISES lleva sólo lo que comparte con la API: nombre y formato se buscan
+// en el diccionario por el código del país.
+const nombreDe = (p, t) => t(`ui.telefono.paises.${p.codigo}.nombre`);
+const formatoDe = (p, t) => t(`ui.telefono.paises.${p.codigo}.formato`);
 
 // Con qué país arranca el selector: el del negocio. Un negocio de antes de
 // la 055, una cuenta que todavía no tiene negocio (crear cuenta) o un país
@@ -105,10 +105,13 @@ export function chipDelPais(codigo) {
   return `${p.bandera} +${p.prefijo}${p.celular ? ` ${p.celular}` : ""}`;
 }
 
+// El chip sin la bandera: "+54 9".
+const prefijoVisible = (codigo) => chipDelPais(codigo).split(" ").slice(1).join(" ");
+
 // Cómo se nombra cada opción para quien no ve la bandera: "Argentina, +54 9".
 export const nombreDelPais = (codigo, t = tCastellano) => {
   const p = paisPorCodigo(codigo) ?? POR_DEFECTO;
-  return `${nombreDe(p, t)}, ${chipDelPais(p.codigo).split(" ").slice(1).join(" ")}`;
+  return `${nombreDe(p, t)}, ${prefijoVisible(p.codigo)}`;
 };
 
 // Lo que se lee debajo de la etiqueta antes de escribir nada, y que cambia
@@ -245,7 +248,7 @@ function separarDelGuardado(guardado) {
 export function telefonoLegible(guardado) {
   const separado = separarDelGuardado(guardado);
   if (!separado) return String(guardado ?? "").trim();
-  return `${chipDelPais(separado.pais).split(" ").slice(1).join(" ")} ${separado.numero}`;
+  return `${prefijoVisible(separado.pais)} ${separado.numero}`;
 }
 
 // Para un link tel: el número entero con su +, o el de antes como está.
@@ -264,5 +267,3 @@ export function telefonoIncompleto(cliente) {
 
 export const fraseTelefonoIncompleto = (t = tCastellano) => t("ui.telefono.incompleto");
 
-// La misma frase en castellano, para quien todavía no pasa su `t`.
-export const FRASE_TELEFONO_INCOMPLETO = fraseTelefonoIncompleto();

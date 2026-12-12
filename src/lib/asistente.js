@@ -17,7 +17,7 @@
 // prueba pruebas/asistente.test.js.
 
 import { mandar } from "./api.js";
-import { mismaExpresion } from "./ecuaciones.js";
+import { paraGuardar, yaGuardada } from "./biblioteca-ecuaciones.js";
 import { ORDEN_ESTADOS } from "./estados.js";
 import { tCastellano } from "./idioma.js";
 import { LISTA_MODULOS, MODULOS, SUBMODULOS, alternarModulo, estaPrendido, hijosActivos, hijosDe, traducirModulo } from "./modulos.js";
@@ -191,35 +191,30 @@ export function conversar(conversacion, contexto, token, opciones = {}) {
 
 const claveDe = (negocioId) => `asistente:${negocioId}`;
 
-export function leerConversacion(negocioId, almacen = globalThis.localStorage) {
-  if (!negocioId) return [];
+// Sin negocio, sin lugar o sin permiso en el almacén: no se guarda nada y la
+// conversación sigue en memoria. "vacio" es lo que devuelve en ese caso.
+const conAlmacen = (negocioId, almacen, hacer, vacio) => {
+  if (!negocioId) return vacio;
   try {
-    const leida = JSON.parse(almacen?.getItem(claveDe(negocioId)) ?? "[]");
+    return hacer(almacen, claveDe(negocioId));
+  } catch {
+    return vacio;
+  }
+};
+
+export const leerConversacion = (negocioId, almacen = globalThis.localStorage) =>
+  conAlmacen(negocioId, almacen, (a, clave) => {
+    const leida = JSON.parse(a?.getItem(clave) ?? "[]");
     return Array.isArray(leida)
       ? leida.filter((m) => (m?.rol === "usuario" || m?.rol === "asistente") && typeof m.texto === "string")
       : [];
-  } catch {
-    return [];
-  }
-}
+  }, []);
 
-export function guardarConversacion(negocioId, conversacion, almacen = globalThis.localStorage) {
-  if (!negocioId) return;
-  try {
-    almacen?.setItem(claveDe(negocioId), JSON.stringify(conversacion.slice(-MAX_GUARDADOS)));
-  } catch {
-    // Sin lugar o sin permiso: sigue en memoria.
-  }
-}
+export const guardarConversacion = (negocioId, conversacion, almacen = globalThis.localStorage) =>
+  conAlmacen(negocioId, almacen, (a, clave) => a?.setItem(clave, JSON.stringify(conversacion.slice(-MAX_GUARDADOS))));
 
-export function borrarConversacion(negocioId, almacen = globalThis.localStorage) {
-  if (!negocioId) return;
-  try {
-    almacen?.removeItem(claveDe(negocioId));
-  } catch {
-    // Nada que hacer.
-  }
-}
+export const borrarConversacion = (negocioId, almacen = globalThis.localStorage) =>
+  conAlmacen(negocioId, almacen, (a, clave) => a?.removeItem(clave));
 
 // ------------------------------------------------------------
 // El texto del asistente
@@ -258,31 +253,15 @@ function tramos(renglon) {
 // unidades). Se agregan de a una, cuando la persona toca "Agregar", por la
 // misma acción que usa la pantalla de Ecuaciones: datos.crearEcuacion().
 
-// El formulario de crearEcuacion(). Cada variable necesita su id.
-export function formularioDeEcuacion(ecuacion, { confirmarVariante = false } = {}) {
-  return {
-    nombre: ecuacion.nombre,
-    formula: ecuacion.formula,
-    descripcion: ecuacion.descripcion ?? "",
-    categoria: ecuacion.categoria ?? "",
-    unidad_resultado: ecuacion.unidad_resultado ?? "",
-    variables: (ecuacion.variables ?? []).map((v, i) => ({
-      id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${i}`,
-      tipo: v.tipo === "constante" ? "constante" : "variable",
-      nombre: v.nombre,
-      descripcion: v.descripcion ?? "",
-      valor: v.valor ?? null,
-      unidad: v.unidad ?? "",
-    })),
-    dependencias: [],
-    confirmarVariante,
-  };
-}
+// El formulario de crearEcuacion(): la misma que arma la biblioteca desde una
+// plantilla, con cada variable con su id.
+export const formularioDeEcuacion = (ecuacion, { confirmarVariante = false } = {}) => ({
+  ...paraGuardar(ecuacion),
+  confirmarVariante,
+});
 
 // Si el negocio ya tiene una ecuación con la misma fórmula: el nombre de esa.
-export function igualA(ecuacion, guardadas = []) {
-  return guardadas.find((g) => mismaExpresion(g.formula, ecuacion.formula))?.nombre ?? null;
-}
+export const igualA = (ecuacion, guardadas = []) => yaGuardada(ecuacion, guardadas)?.nombre ?? null;
 
 // Cómo se lee una variable en la tarjeta: «tarifa = 15000 $/h» o «horas (h)».
 export function leerVariable(v) {

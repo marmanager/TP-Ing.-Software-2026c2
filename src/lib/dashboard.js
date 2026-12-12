@@ -5,46 +5,19 @@ import { MODULOS, estaPrendido, hijosActivos, nombreDeModulo } from "./modulos.j
 import { tCastellano, textoDeError } from "./idioma.js";
 
 export const CATEGORIAS_DASHBOARD = [
-  {
-    clave: "resumen",
-    nombre: "Resumen",
-    icono: "secciones",
-    descripcion: "Una mirada general a la actividad de tu negocio.",
-  },
-  {
-    clave: "casos",
-    nombre: "Casos",
-    icono: "carpeta",
-    descripcion: "El trabajo que ingresa y cómo avanza.",
-  },
-  {
-    clave: "cobros",
-    nombre: "Cobros",
-    icono: "nota",
-    descripcion: "Los cobros recibidos y los medios de pago.",
-  },
-  {
-    clave: "clientes",
-    nombre: "Clientes",
-    icono: "persona",
-    modulo: "clientes",
-    descripcion: "Los clientes que llegan y vuelven a tu negocio.",
-  },
-  {
-    clave: "inventario",
-    nombre: "Inventario",
-    icono: "cajas",
-    modulo: "inventario",
-    descripcion: "El stock disponible y lo que necesita reposición.",
-  },
+  { clave: "resumen", icono: "secciones" },
+  { clave: "casos", icono: "carpeta" },
+  { clave: "cobros", icono: "nota" },
+  { clave: "clientes", icono: "persona", modulo: "clientes" },
+  { clave: "inventario", icono: "cajas", modulo: "inventario" },
 ];
 
 // Los textos de cada categoría salen del diccionario (dashboard.categorias.*);
-// sin t, en castellano, igual que las constantes de arriba.
+// sin t, en castellano.
 export const traducirCategoria = (c, t = tCastellano) => ({
   ...c,
-  nombre: t(`dashboard.categorias.${c.clave}.nombre`, {}, c.nombre),
-  descripcion: t(`dashboard.categorias.${c.clave}.descripcion`, {}, c.descripcion),
+  nombre: t(`dashboard.categorias.${c.clave}.nombre`),
+  descripcion: t(`dashboard.categorias.${c.clave}.descripcion`),
 });
 
 export const categoriasDashboard = (activos = [], t = tCastellano) =>
@@ -66,15 +39,15 @@ export function destinoDashboard(clave, activos = [], t = tCastellano) {
 
 export const ZONA_DASHBOARD = "America/Argentina/Buenos_Aires";
 export const PERIODOS_DASHBOARD = [
-  { clave: "mes", nombre: "Este mes" },
-  { clave: "7dias", nombre: "Últimos 7 días" },
-  { clave: "30dias", nombre: "Últimos 30 días" },
-  { clave: "personalizado", nombre: "Rango personalizado" },
+  { clave: "mes" },
+  { clave: "7dias" },
+  { clave: "30dias" },
+  { clave: "personalizado" },
 ];
 
 // El nombre de un período en el idioma de t.
 export const nombreDePeriodo = (clave, t = tCastellano) =>
-  t(`dashboard.periodos.${clave}`, {}, PERIODOS_DASHBOARD.find((p) => p.clave === clave)?.nombre ?? clave);
+  t(`dashboard.periodos.${clave}`, {}, clave);
 
 // La agrupación del gráfico ("día", "semana", "mes", "año" son las claves
 // internas) como palabra para mostrar.

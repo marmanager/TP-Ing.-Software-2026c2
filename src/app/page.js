@@ -33,6 +33,7 @@ import { casosPorAprobar, casosQueContestoElCliente, estaAbierto, pesos } from "
 import { turnosSinVer } from "@/lib/turnos";
 import { casosConSaldo } from "@/lib/cobros";
 import { diasDesde } from "@/lib/fechas";
+import { bajoMinimo } from "@/lib/inventario";
 import { estaPrendido, hijosActivos, ningunoPrendido } from "@/lib/modulos";
 import { useAuth } from "@/lib/auth";
 import { puede } from "@/lib/permisos";
@@ -179,9 +180,7 @@ export default function Inicio() {
   const trabados = casosPorAprobar(casos, pasos).filter(
     (c) => diasDesde(c.esperandoDesde) > 3
   ).length;
-  const bajoMinimo = insumos.filter(
-    (i) => i.estado === "en_stock" && i.cantidad <= i.minimo
-  ).length;
+  const nBajoMinimo = bajoMinimo(insumos).length;
 
   // El cliente contesta cuando puede, muchas veces fuera de hora. Del lado
   // del negocio eso tiene que aparecer solo a la mañana siguiente y no
@@ -239,9 +238,9 @@ export default function Inicio() {
       href: "/aprobar",
       texto: t("inicio.avisos.trabados", { n: trabados }),
     },
-    conStock && bajoMinimo > 0 && {
+    conStock && nBajoMinimo > 0 && {
       href: "/inventario",
-      texto: t("inicio.avisos.bajoMinimo", { cuantos: articulo.cuantos(bajoMinimo) }),
+      texto: t("inicio.avisos.bajoMinimo", { cuantos: articulo.cuantos(nBajoMinimo) }),
     },
   ].filter(Boolean);
   const fecha = new Intl.DateTimeFormat(locale, {

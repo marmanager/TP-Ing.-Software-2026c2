@@ -10,6 +10,7 @@
 // - El error va debajo del campo, con ícono, texto rojo y un ejemplo correcto.
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import Icono from "./Icono";
 import { useIdioma } from "@/lib/useIdioma";
 
@@ -368,6 +369,97 @@ export function Cargando({ filas = 3 }) {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+// Una línea de texto con su ícono adelante. "grande" es el de 24 px.
+export function ConIcono({ icono, grande, className = "", children, ...props }) {
+  return (
+    <p {...props} className={`flex items-start ${className}`}>
+      <Icono nombre={icono} className={`mt-0.5 ${grande ? "size-6" : "size-5"} shrink-0`} />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+// La pregunta en línea antes de algo que no se deshace. Los botones van de
+// hijos: el que confirma —rojo, con su verbo— y el plano que se arrepiente.
+export function Confirmar({ pregunta, texto, className = "mt-4", children }) {
+  return (
+    <div className={`rounded-tarjeta bg-superficie p-4 ${className}`}>
+      <p className="font-bold">{pregunta}</p>
+      <p className="mt-1 max-w-[65ch] text-tinta-media">{texto}</p>
+      <div className="mt-4 flex flex-wrap gap-3">{children}</div>
+    </div>
+  );
+}
+
+// Un botón de opción marcada: elegir una entre varias. "campo" es el
+// rectángulo de los formularios; "pastilla", la cápsula de filtros y
+// categorías. "tilde" le suma el listo cuando está marcada.
+const OPCION = {
+  campo: [
+    "flex min-h-12 cursor-pointer items-center gap-2 rounded-campo border-2 px-4 font-bold text-cuerpo",
+    "border-azul bg-azul-claro text-azul",
+    "border-borde-fuerte bg-tarjeta text-tinta hover:bg-superficie",
+  ],
+  pastilla: [
+    "flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 px-4 text-etiqueta",
+    "border-azul bg-azul-claro font-bold text-azul",
+    "border-borde bg-tarjeta text-tinta-media hover:bg-superficie",
+  ],
+};
+
+export function Opcion({ marcada, forma = "campo", tilde, children, ...props }) {
+  const [base, si, no] = OPCION[forma];
+  return (
+    <button type="button" aria-pressed={marcada} {...props} className={`${base} ${marcada ? si : no}`}>
+      {tilde && marcada && <Icono nombre="listo" className="size-5" />}
+      {children}
+    </button>
+  );
+}
+
+// El link de arriba de cada pantalla que lleva a la anterior. El texto va de
+// hijo; el href y lo demás (data-testid) pasan de largo.
+export function Volver({ children, ...props }) {
+  return (
+    <Link {...props} className="mb-4 inline-flex min-h-12 items-center gap-2 font-bold text-azul">
+      <Icono nombre="volver" />
+      {children}
+    </Link>
+  );
+}
+
+// La foto del negocio, o el ícono de local sobre azul; en la vista maestra,
+// el ojo sobre espera. Va sin texto alternativo a propósito: el nombre está
+// al lado, y describirla otra vez haría que un lector de pantalla lo diga dos
+// veces seguidas. "className" trae el tamaño (size-9, size-11...).
+export function AvatarNegocio({ negocio, enVista, className }) {
+  if (negocio?.foto && !enVista) {
+    return <img src={negocio.foto} alt="" className={`${className} shrink-0 rounded-campo object-cover`} />;
+  }
+  return (
+    <span
+      className={`flex ${className} shrink-0 items-center justify-center rounded-campo text-white ${enVista ? "bg-espera" : "bg-azul"}`}
+    >
+      <Icono nombre={enVista ? "ojo" : "tienda"} />
+    </span>
+  );
+}
+
+// Lo que se ve cuando algo no cargó: el problema en rojo y, si hay algo para
+// reintentar, el botón con su palabra ("Volver a probar").
+export function FallaConReintento({ children, probar, alProbar }) {
+  return (
+    <div className="mt-2">
+      <ConIcono icono="alerta" role="alert" className="gap-2 font-bold text-rojo">{children}</ConIcono>
+      {alProbar && (
+        <Boton icono="deshacer" className="mt-4" onClick={alProbar}>
+          {probar}
+        </Boton>
+      )}
     </div>
   );
 }

@@ -39,7 +39,7 @@ import { useIdioma } from "@/lib/useIdioma";
 import { telefonoLegible, telefonoParaLlamar } from "@/lib/telefono";
 import Icono from "@/componentes/Icono";
 import CalendarioDeTurnos, { comoHora } from "@/componentes/CalendarioDeTurnos";
-import { Boton, Campo, Cargando } from "@/componentes/ui";
+import { Boton, Campo, Cargando, ConIcono } from "@/componentes/ui";
 
 export default function PedirTurno() {
   const { codigo } = useParams();
@@ -219,13 +219,7 @@ export default function PedirTurno() {
       </p>
 
       {problema && (
-        <p
-          role="alert"
-          className="mt-4 flex items-start gap-2 rounded-campo bg-espera-fondo p-4 font-bold text-espera"
-        >
-          <Icono nombre="alerta" className="mt-0.5 size-6 shrink-0" />
-          <span>{textoDeError(t, problema)}</span>
-        </p>
+        <ConIcono icono="alerta" grande role="alert" className="mt-4 gap-2 rounded-campo bg-espera-fondo p-4 font-bold text-espera">{textoDeError(t, problema)}</ConIcono>
       )}
 
       {dias.length === 0 ? (

@@ -26,13 +26,14 @@ export function estadisticasInventarioDemo(datos) {
     });
   }
   const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id);
+  const conTotal = (productos) => ({ total: productos.length, productos: productos.sort(porNombre) });
   return {
     negocio_id: datos.negocio?.id,
     actualizado_en: new Date().toISOString(),
     stock: conStock ? {
       total_productos: stock.length,
-      sin_stock: { total: stock.filter((i) => i.cantidad === 0).length, productos: stock.filter((i) => i.cantidad === 0).sort(porNombre) },
-      en_minimo: { total: stock.filter((i) => i.cantidad > 0 && i.cantidad <= i.minimo).length, productos: stock.filter((i) => i.cantidad > 0 && i.cantidad <= i.minimo).sort(porNombre) },
+      sin_stock: conTotal(stock.filter((i) => i.cantidad === 0)),
+      en_minimo: conTotal(stock.filter((i) => i.cantidad > 0 && i.cantidad <= i.minimo)),
       por_categoria: [...categorias.values()].sort((a, b) => {
         if (a.categoria === SIN_CATEGORIA) return 1;
         if (b.categoria === SIN_CATEGORIA) return -1;

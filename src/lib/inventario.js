@@ -63,11 +63,6 @@ export const buscarIgual = (insumos = [], producto) =>
   insumos.find((i) => i.estado === "en_stock" && i.id !== producto?.id && mismoProducto(i, producto)) ??
   null;
 
-// Lo que llega del formulario, listo para guardar: sin espacios de más, lo
-// vacío como nulo y los números como números.
-//
-// Nulo y no "" para lo que no se dijo: "sin marca" no es una marca, y en la
-// base dos productos sin marca tienen que comparar igual.
 // Lo que llega del formulario, con los nombres del contrato de la API
 // (snake_case, como las columnas). La API limpia por su cuenta con la misma
 // regla que limpiarProducto(): acá sólo se traduce, no se decide nada.
@@ -92,6 +87,10 @@ export function productoParaLaApi({ nombre, marca, modelo, categoria, cantidad, 
   };
 }
 
+// Lo que llega del formulario, listo para guardar: sin espacios de más, lo
+// vacío como nulo y los números como números. Nulo y no "" para lo que no se
+// dijo: "sin marca" no es una marca, y en la base dos productos sin marca
+// tienen que comparar igual.
 export function limpiarProducto({
   nombre,
   marca,
@@ -278,6 +277,13 @@ export function presentacion({ unidad, por_caja }, cantidad = 0, t = tCastellano
   return unidad;
 }
 
+// "Marca · modelo", sin lo que no se cargó.
+export const detalleDe = ({ marca, modelo }) => [marca, modelo].filter(Boolean).join(" · ");
+
+// Lo que está en stock y ya llegó al mínimo (justo en el mínimo cuenta).
+export const bajoMinimo = (insumos = []) =>
+  insumos.filter((i) => i.estado === "en_stock" && i.cantidad <= i.minimo);
+
 // Cuántas unidades hay en total, si viene en caja. Nulo si viene suelto: ahí
 // el número de al lado ya es el total.
 export const enTotal = ({ unidad, por_caja, cantidad }) =>
@@ -427,11 +433,7 @@ export function buscarEnCategorias(grupos = [], texto = "") {
 // al guardar la lista saca la categoría de todo producto cuyo texto no esté
 // en ella. Una categoría propia se guarda tal cual se escribió, y una de
 // fábrica ya escrita en castellano (aunque con otras mayúsculas) también.
-export function categoriaParaGuardar(categoria, rubro) {
-  const i = indiceDeFabrica(rubro, categoria);
-  const fabrica = i >= 0 ? categoriasDe(rubro, "es")[i] : null;
-  return fabrica && normalizar(fabrica) !== normalizar(categoria) ? fabrica : categoria;
-}
+export const categoriaParaGuardar = (categoria, rubro) => categoriaEnIdioma(categoria, rubro, "es");
 
 // La lista de "Editar categorías" lista para mandar: cada una en su forma
 // guardable, sin repetir, y con la forma escrita de cada categoría que sigue

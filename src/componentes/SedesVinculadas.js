@@ -17,7 +17,7 @@ import { MODULOS, SUBMODULOS, traducirModulo } from "@/lib/modulos";
 import { candidatosParaVincular, desvincularSede, misSedes, vincularSede, visitarSede } from "@/lib/sedes";
 import Icono from "./Icono";
 import FilaNegocio from "./FilaNegocio";
-import { Boton, ErrorGeneral, Tarjeta } from "./ui";
+import { Boton, Confirmar, ErrorGeneral, Tarjeta } from "./ui";
 
 export default function SedesVinculadas() {
   const { usuario, sesion, misNegocios } = useAuth();
@@ -123,10 +123,12 @@ export default function SedesVinculadas() {
       )}
       {sedes === null ? (
         <p className="text-tinta-media">{t("inventario.vinculadas.buscando")}</p>
-      ) : sedes.length === 0 && error ? null : sedes.length === 0 && !error ? (
-        <p className="max-w-[65ch] text-tinta-media">
-          {t("inventario.vinculadas.sinVincular")}
-        </p>
+      ) : sedes.length === 0 ? (
+        !error && (
+          <p className="max-w-[65ch] text-tinta-media">
+            {t("inventario.vinculadas.sinVincular")}
+          </p>
+        )
       ) : (
         <ul className="grid gap-3">
           {sedes.map((s) => (
@@ -180,20 +182,14 @@ export default function SedesVinculadas() {
           </Boton>
         </div>
       ) : confirmando ? (
-        <div className="mt-4 rounded-tarjeta bg-superficie p-4">
-          <p className="font-bold">{t("inventario.vinculadas.desvincularPregunta")}</p>
-          <p className="mt-1 max-w-[65ch] text-tinta-media">
-            {t("inventario.vinculadas.desvincularTexto")}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Boton variante="peligro" icono="salir" motivo={ocupado ? t("inventario.vinculadas.desvinculando") : null} onClick={desvincular}>
-              {t("inventario.vinculadas.siDesvincular")}
-            </Boton>
-            <Boton variante="plano" disabled={ocupado} onClick={() => setConfirmando(false)}>
-              {t("inventario.vinculadas.dejarVinculada")}
-            </Boton>
-          </div>
-        </div>
+        <Confirmar pregunta={t("inventario.vinculadas.desvincularPregunta")} texto={t("inventario.vinculadas.desvincularTexto")}>
+          <Boton variante="peligro" icono="salir" motivo={ocupado ? t("inventario.vinculadas.desvinculando") : null} onClick={desvincular}>
+            {t("inventario.vinculadas.siDesvincular")}
+          </Boton>
+          <Boton variante="plano" disabled={ocupado} onClick={() => setConfirmando(false)}>
+            {t("inventario.vinculadas.dejarVinculada")}
+          </Boton>
+        </Confirmar>
       ) : (
         <div className="mt-4 flex flex-wrap gap-3">
           <Boton icono="mas" motivo={sedes === null ? t("inventario.vinculadas.buscandoMotivo") : null} onClick={abrirCandidatos}>

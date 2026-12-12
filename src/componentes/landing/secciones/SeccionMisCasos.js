@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { misCasosEnLanding } from "@/lib/datos";
 import { elDia } from "@/lib/fechas";
@@ -9,7 +8,8 @@ import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import ChipEstado from "@/componentes/ChipEstado";
 import Icono from "@/componentes/Icono";
-import { Boton } from "@/componentes/ui";
+import { FallaConReintento } from "@/componentes/ui";
+import { useLoSuyo } from "./useLoSuyo";
 
 // "Mis casos", en la landing: los casos abiertos del cliente, cada uno con su
 // estado y un link a su seguimiento, que es donde se ve todo lo demás. Los
@@ -22,43 +22,14 @@ import { Boton } from "@/componentes/ui";
 // diciendo por qué.
 export default function SeccionMisCasos({ codigo, negocio, alVencer }) {
   const { idioma, locale, t } = useIdioma();
-  const [casos, setCasos] = useState(null);
-  const [problema, setProblema] = useState(null);
-  const [vuelta, setVuelta] = useState(0);
+  const { datos: casos, problema, probarDeNuevo } = useLoSuyo(() => misCasosEnLanding(codigo), "casos", alVencer, [codigo]);
   const ident = comoSeIdentifica(negocio.rubro, idioma);
-
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      const r = await misCasosEnLanding(codigo);
-      if (!vivo) return;
-      if (r.ok) setCasos(r.casos);
-      else if (r.codigo === "llave_vencida") alVencer({ codigo: r.codigo, mensaje: r.mensaje });
-      else setProblema({ codigo: r.codigo, mensaje: r.mensaje });
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, [codigo, vuelta, alVencer]);
 
   if (problema) {
     return (
-      <div className="mt-2">
-        <p role="alert" className="flex items-start gap-2 font-bold text-rojo">
-          <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
-          <span>{textoDeError(t, problema)}</span>
-        </p>
-        <Boton
-          icono="deshacer"
-          className="mt-4"
-          onClick={() => {
-            setProblema(null);
-            setVuelta((v) => v + 1);
-          }}
-        >
-          {t("landing.casos.probar")}
-        </Boton>
-      </div>
+      <FallaConReintento probar={t("landing.casos.probar")} alProbar={probarDeNuevo}>
+        {textoDeError(t, problema)}
+      </FallaConReintento>
     );
   }
 

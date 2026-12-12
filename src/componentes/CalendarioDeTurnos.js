@@ -115,9 +115,25 @@ export default function CalendarioDeTurnos({ dias, elegido, onElegir, nivel = 2 
   );
 }
 
-// Los nombres de los meses y de los días se mudaron a lib/calendario.js: los
-// usa también el calendario del negocio, y dos copias se despegan sola una de
-// la otra.
+// La flecha a otro mes, con el nombre del mes al que va. Si no hay mes con
+// lugar para ese lado queda el hueco, para que la otra no salte de lugar.
+function FlechaMes({ destino, sentido, onMes }) {
+  const { locale, t } = useIdioma();
+  if (!destino) return <span className="min-w-16" aria-hidden="true" />;
+  const flecha = <Icono nombre={sentido < 0 ? "flecha-izq" : "flecha-der"} className="size-5 shrink-0" />;
+  return (
+    <button
+      type="button"
+      aria-label={t("turnos.calendario.verMes", { mes: mesLargo(destino.mes, locale) })}
+      onClick={() => onMes(sentido)}
+      className="flex min-h-12 min-w-16 cursor-pointer items-center justify-center gap-0.5 rounded-campo px-2 font-bold text-azul hover:bg-azul-claro"
+    >
+      {sentido < 0 && flecha}
+      {mesCorto(destino.mes, locale)}
+      {sentido > 0 && flecha}
+    </button>
+  );
+}
 
 // El calendario de un mes. Los días con lugar son botones, marcados; los
 // demás van tachados y no se tocan. Abajo, en palabras, qué quiere decir
@@ -126,10 +142,7 @@ function Calendario({ mes, antes, despues, onMes, conLugar, puesto, onDia, ultim
   const { locale, t } = useIdioma();
   // "Octubre 2026", sin el "de": con el "de" no entra en una línea al lado
   // de las flechas.
-  const titulo =
-    new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(mes.anio, mes.mes, 1)) +
-    " " +
-    mes.anio;
+  const titulo = `${mesLargo(mes.mes, locale)} ${mes.anio}`;
 
   return (
     <div className="rounded-tarjeta border border-borde bg-tarjeta px-2 py-4 sm:px-5">
@@ -142,32 +155,8 @@ function Calendario({ mes, antes, despues, onMes, conLugar, puesto, onDia, ultim
             ningún mes con lugar no se muestra; queda el hueco, para que la
             otra no salte de lugar. */}
         <div className="flex gap-1">
-          {antes ? (
-            <button
-              type="button"
-              aria-label={t("turnos.calendario.verMes", { mes: mesLargo(antes.mes, locale) })}
-              onClick={() => onMes(-1)}
-              className="flex min-h-12 min-w-16 cursor-pointer items-center justify-center gap-0.5 rounded-campo px-2 font-bold text-azul hover:bg-azul-claro"
-            >
-              <Icono nombre="flecha-izq" className="size-5 shrink-0" />
-              {mesCorto(antes.mes, locale)}
-            </button>
-          ) : (
-            <span className="min-w-16" aria-hidden="true" />
-          )}
-          {despues ? (
-            <button
-              type="button"
-              aria-label={t("turnos.calendario.verMes", { mes: mesLargo(despues.mes, locale) })}
-              onClick={() => onMes(1)}
-              className="flex min-h-12 min-w-16 cursor-pointer items-center justify-center gap-0.5 rounded-campo px-2 font-bold text-azul hover:bg-azul-claro"
-            >
-              {mesCorto(despues.mes, locale)}
-              <Icono nombre="flecha-der" className="size-5 shrink-0" />
-            </button>
-          ) : (
-            <span className="min-w-16" aria-hidden="true" />
-          )}
+          <FlechaMes destino={antes} sentido={-1} onMes={onMes} />
+          <FlechaMes destino={despues} sentido={1} onMes={onMes} />
         </div>
       </div>
 

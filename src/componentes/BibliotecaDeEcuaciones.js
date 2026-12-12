@@ -14,7 +14,7 @@ import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import { bibliotecaEn, filtrarBiblioteca, ordenarParaElRubro, paraGuardar, yaGuardada } from "@/lib/biblioteca-ecuaciones";
 import Icono from "./Icono";
-import { Boton, BotonPrincipalFijo, Campo, Tarjeta, TituloPantalla, TituloSeccion, Vacio } from "./ui";
+import { Boton, BotonPrincipalFijo, Campo, Opcion, Tarjeta, TituloPantalla, TituloSeccion, Vacio } from "./ui";
 
 export default function BibliotecaDeEcuaciones({ alVolver, alTerminar }) {
   const { idioma, t } = useIdioma();
@@ -89,15 +89,11 @@ export default function BibliotecaDeEcuaciones({ alVolver, alTerminar }) {
             const elegida = categoria === c.clave;
             return (
               <li key={c.clave || "todas"}>
-                <button type="button" aria-pressed={elegida} onClick={() => setCategoria(c.clave)}
-                  data-testid={`biblioteca-categoria-${c.clave || "todas"}`}
-                  className={[
-                    "flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-2 px-4 text-etiqueta",
-                    elegida ? "border-azul bg-azul-claro font-bold text-azul" : "border-borde bg-tarjeta text-tinta-media hover:bg-superficie",
-                  ].join(" ")}>
+                <Opcion forma="pastilla" marcada={elegida} onClick={() => setCategoria(c.clave)}
+                  data-testid={`biblioteca-categoria-${c.clave || "todas"}`}>
                   <Icono nombre={c.icono} className="size-5" />
                   {c.nombre}
-                </button>
+                </Opcion>
               </li>
             );
           })}
