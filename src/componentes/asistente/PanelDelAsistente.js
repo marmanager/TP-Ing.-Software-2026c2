@@ -25,6 +25,7 @@ import { useAuth } from "@/lib/auth";
 import { useDatos } from "@/lib/datos";
 import { textoDeError } from "@/lib/idioma";
 import { puede } from "@/lib/permisos";
+import { useDictado } from "@/lib/useDictado";
 import { useIdioma } from "@/lib/useIdioma";
 import { describirPropuesta, igualA, leerVariable, partirTexto, prendidoEn } from "@/lib/asistente";
 import Icono from "@/componentes/Icono";
@@ -178,7 +179,7 @@ function Conversacion({ completo, alEmpezarDeNuevo }) {
   const datos = useDatos();
   const { cargando, negocio } = datos;
   const { usuario } = useAuth();
-  const { t, idioma } = useIdioma();
+  const { t, idioma, locale } = useIdioma();
   const {
     conversacion, pensando, aplicando, agregando, error,
     mandarMensaje, aplicar, descartar, agregarEcuacion, agregarTodas,
@@ -186,6 +187,7 @@ function Conversacion({ completo, alEmpezarDeNuevo }) {
   const [borrador, setBorrador] = useState("");
   const lista = useRef(null);
   const campo = useRef(null);
+  const dictado = useDictado(locale, setBorrador);
 
   // Se baja la lista del panel, no la página: con scrollIntoView se movía
   // también la pantalla de trabajo de atrás.
@@ -204,10 +206,14 @@ function Conversacion({ completo, alEmpezarDeNuevo }) {
 
   async function mandar(texto) {
     if (!texto.trim() || pensando) return;
+    // Si no, el dictado vuelve a llenar la caja con lo que ya se mandó.
+    dictado.cortar();
     setBorrador("");
     await mandarMensaje(texto);
     campo.current?.focus();
   }
+
+  const etiquetaDictado = dictado.escuchando ? t("asistente.dejarDeDictar") : t("asistente.dictar");
 
   // A pantalla completa los mensajes van en una columna cómoda de leer, no
   // de punta a punta de la pantalla.
@@ -325,6 +331,7 @@ function Conversacion({ completo, alEmpezarDeNuevo }) {
               ref={campo}
               rows={2}
               maxLength={2000}
+              readOnly={dictado.escuchando}
               value={borrador}
               placeholder={t("asistente.escribir")}
               aria-describedby="ayuda-asistente"
@@ -337,6 +344,21 @@ function Conversacion({ completo, alEmpezarDeNuevo }) {
               }}
               className="max-h-48 min-h-12 min-w-0 flex-1 resize-y rounded-campo border-2 border-borde-fuerte bg-tarjeta px-3 py-2 text-cuerpo"
             />
+            {dictado.hay && (
+              <button
+                type="button"
+                // Lo dictado se suma a lo que ya había: la persona revisa y manda.
+                onClick={() => dictado.alternar(borrador ? `${borrador.trimEnd()} ` : "")}
+                aria-pressed={dictado.escuchando}
+                aria-label={etiquetaDictado}
+                title={etiquetaDictado}
+                className={`flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 ${
+                  dictado.escuchando ? "border-azul bg-azul text-white" : "border-borde-fuerte bg-tarjeta text-tinta"
+                }`}
+              >
+                <Icono nombre="microfono" className="size-5" />
+              </button>
+            )}
             {/* Mandar es una flecha en un círculo azul, sin palabra, para que
                 la caja se quede con casi todo el ancho. */}
             <button

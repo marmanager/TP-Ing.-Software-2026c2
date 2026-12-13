@@ -191,6 +191,12 @@ const TRAZOS = {
       <path d="M9 9l6 6M15 9l-6 6" />
     </>
   ),
+  microfono: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </>
+  ),
   deshacer: (
     <>
       <path d="M4 9h11a5 5 0 0 1 0 10h-4" />
