@@ -43,7 +43,7 @@ import { casoEnFrase, lineaDelCaso, subtituloDelCaso, tituloDelCaso } from "@/li
 import { cobrosConLoDeAntes, cobrosDelCaso, cuentaDelCaso, descuentoDelCaso } from "@/lib/cobros";
 import SelectorEstado from "@/componentes/SelectorEstado";
 import AvisoAlCambiar from "@/componentes/AvisoAlCambiar";
-import SeguimientoWhatsApp from "@/componentes/SeguimientoWhatsApp";
+import AvisosAlEntregar from "@/componentes/AvisosAlEntregar";
 import CuandoVuelve from "@/componentes/CuandoVuelve";
 import ListaDeRespuestas from "@/componentes/ListaDeRespuestas";
 import { erroresSeguimiento, linkDelAvisoDeAvance, SEGUIMIENTO_VACIO } from "@/lib/seguimiento-whatsapp";
@@ -307,9 +307,9 @@ export default function VerCaso() {
   function abrirEntrega() {
     setErrorEntrega(null);
     setSeguimientoEntrega(SEGUIMIENTO_VACIO);
-    // Ya cargada con la fecha típica del rubro: casi siempre es la que le
-    // acaban de decir al cliente.
-    setVolverEn(fechaSugerida({ rubro: negocio?.rubro, hoy }) ?? "");
+    // La fecha la pone el bloque de avisos cuando sabe si el aviso de
+    // volver sale (AvisosAlEntregar): con él apagado, no se anota.
+    setVolverEn("");
     setEntregando(true);
   }
 
@@ -1029,27 +1029,26 @@ export default function VerCaso() {
                   })}
                 </ConIcono>
               )}
-                <h4 className="mb-3 font-bold text-subtitulo">{t("casos.recorrido.cuandoVuelve")}</h4>
-                <CuandoVuelve
-                  valor={volverEn}
-                  alCambiar={setVolverEn}
-                  hoy={hoy}
-                  sugerencia={sugerenciaVolver}
-                  error={motivoVolver}
-                  aviso={avisoAlAnotar}
-                  disabled={cerrando || cambiandoEstado}
-                />
-
-                {puedeCargar && (
-                  <SeguimientoWhatsApp
+                {/* Lo que se le manda después: sólo lo que está prendido y le
+                    puede llegar. Un aviso apagado no pide ni fecha ni texto. */}
+                <div className="mb-6">
+                  <AvisosAlEntregar
                     key={caso.id}
                     datos={datos}
                     cliente={cliente}
-                    valor={seguimientoEntrega}
-                    alCambiar={setSeguimientoEntrega}
+                    conSeguimiento={puedeCargar}
+                    seguimiento={seguimientoEntrega}
+                    alCambiarSeguimiento={setSeguimientoEntrega}
+                    volverEn={volverEn}
+                    alCambiarVolver={setVolverEn}
+                    fechaInicial={fechaSugerida({ rubro: negocio?.rubro, hoy })}
+                    hoy={hoy}
+                    sugerencia={sugerenciaVolver}
+                    errorVolver={motivoVolver}
+                    avisoVolver={avisoAlAnotar}
                     guardando={cerrando || cambiandoEstado}
                   />
-                )}
+                </div>
 
                 {errorEntrega && (
                   <ConIcono icono="alerta" grande role="alert" className="mb-4 gap-2 font-bold text-rojo">{errorEntrega}</ConIcono>
