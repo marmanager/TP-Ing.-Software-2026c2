@@ -30,7 +30,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useDatos } from "@/lib/datos";
 import { useAuth } from "@/lib/auth";
 import { useTitulo } from "@/lib/useTitulo";
@@ -42,11 +42,11 @@ import { hijosActivos } from "@/lib/modulos";
 import { inventarioDeSedes, pedidosDeOtrasSedes } from "@/lib/sedes";
 import { mayuscula, vocabulario } from "@/lib/presets";
 import { casoEnFrase, lineaDelCaso, subtituloDelCaso, tituloDelCaso } from "@/lib/nombres";
-import { buscarIgual, detalleDe, formDeProducto, limpiarProducto, motivoDelProducto, presentacion } from "@/lib/inventario";
+import { buscarIgual, detalleDe, faltaDelProducto, formDeProducto, limpiarProducto, presentacion } from "@/lib/inventario";
 import Icono from "@/componentes/Icono";
 import Pestanas from "@/componentes/Pestanas";
 import { CamposDeProducto, EdicionDeProducto, PRODUCTO_VACIO } from "@/componentes/Producto";
-import { Boton, Campo, Cargando, ErrorGeneral, Tarjeta, TituloSeccion, Vacio, ConIcono } from "@/componentes/ui";
+import { Boton, Campo, Cargando, ErrorGeneral, Tarjeta, TituloSeccion, Vacio, ConIcono, Volver } from "@/componentes/ui";
 
 // Sin caso elegido, el pedido es para reponer el stock.
 const PARA_EL_STOCK = "";
@@ -67,6 +67,7 @@ function Pantalla() {
   const puedeCargar = puede(usuario, "editar_inventario");
   const { cargando, insumos, casos, clientes, negocio } = datos;
   const pedido = useSearchParams();
+  const router = useRouter();
   const casoPedido = pedido.get("caso");
   const nombrePedido = pedido.get("pedir");
   const reponer = pedido.get("reponer");
@@ -115,8 +116,15 @@ function Pantalla() {
     );
   }
 
+  // Se vino desde un caso: hay por dónde volver, y al pedir se vuelve ahí
+  // (auditoría: "Pedir producto" no tenía salida).
+  const casoDeVuelta = casoPedido ? casoDe(casoPedido) : null;
+
   return (
     <>
+      {casoDeVuelta && (
+        <Volver href={`/casos/${casoDeVuelta.id}`}>{t("inventario.enCamino.volverAlCaso")}</Volver>
+      )}
       <Pestanas padre="inventario" />
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -126,15 +134,11 @@ function Pantalla() {
             {t("inventario.enCamino.apoyo")}
           </p>
         </div>
-        {/* El mismo arreglo que "Anotar un turno": mientras hay un pedido a
-            medio escribir el botón se apaga en su lugar y dice por qué, en
-            vez de cambiar de texto. Salir es "Cancelar", abajo. */}
-        {puedeCargar && (
-          <Boton
-            icono="mas"
-            motivo={abierto ? t(`inventario.enCamino.yaPidiendo.${articulo.segun("m", "f")}`) : null}
-            onClick={() => setAbierto(true)}
-          >
+        {/* Mientras se está pidiendo, el botón no está: era un "Pedir" gris
+            arriba del formulario de pedir (auditoría). Salir es "Cancelar",
+            abajo. */}
+        {puedeCargar && !abierto && (
+          <Boton icono="mas" onClick={() => setAbierto(true)}>
             {t("inventario.enCamino.pedir", { articulo: articulo.un() })}
           </Boton>
         )}
@@ -146,6 +150,11 @@ function Pantalla() {
           inicial={inicial}
           casoInicial={casoPedido}
           alCerrar={() => setAbierto(false)}
+          alPedir={(casoId) => {
+            // Desde un caso, lo que sigue está en el caso: se vuelve ahí.
+            if (casoDeVuelta && casoId === casoDeVuelta.id) router.push(`/casos/${casoId}`);
+            else setAbierto(false);
+          }}
         />
       )}
 
@@ -290,7 +299,7 @@ function EnCaminoA({ sede }) {
 // Los mismos campos que el alta de "En stock", más "Para qué". Si en el stock
 // ya hay uno igual, se avisa que al llegar se suma ahí, y el mínimo no se
 // pregunta: queda el que ya tiene.
-function FormularioDePedido({ inicial, casoInicial, alCerrar }) {
+function FormularioDePedido({ inicial, casoInicial, alCerrar, alPedir }) {
   const datos = useDatos();
   const { insumos, casos, clientes, negocio } = datos;
   const { idioma, t } = useIdioma();
@@ -311,11 +320,13 @@ function FormularioDePedido({ inicial, casoInicial, alCerrar }) {
 
   const producto = limpiarProducto(form);
   const igual = producto.nombre ? buscarIgual(insumos, producto) : null;
-  const motivo = guardando
-    ? t("inventario.guardandoMotivo")
-    : motivoDelProducto(form, { desdeUno: true }, t);
+  const falta = faltaDelProducto(form, { desdeUno: true }, t);
+  const [intentado, setIntentado] = useState(false);
 
   async function pedir() {
+    setIntentado(true);
+    if (falta) return document.getElementById(`pedir-${falta.campo}`)?.focus();
+    if (guardando) return;
     setGuardando(true);
     const insumo = await datos.pedirInsumo({ ...form, casoId: casoId || null });
     setGuardando(false);
@@ -326,7 +337,7 @@ function FormularioDePedido({ inicial, casoInicial, alCerrar }) {
         ? t("inventario.enCamino.pedidoParaCaso", { nombre: insumo.nombre, caso: casoEnFrase(caso, t) })
         : t("inventario.enCamino.pedidoParaStock", { nombre: insumo.nombre })
     );
-    alCerrar();
+    alPedir(casoId);
   }
 
   return (
@@ -340,6 +351,7 @@ function FormularioDePedido({ inicial, casoInicial, alCerrar }) {
         etiquetaCantidad={t(enCaja ? "inventario.producto.cuantasCajasPedis" : "inventario.producto.cuantosPedis")}
         ayudaCantidad={t("inventario.producto.desdeUno")}
         conMinimo={!igual}
+        falta={intentado ? falta : null}
       />
 
       {igual && (
@@ -376,8 +388,8 @@ function FormularioDePedido({ inicial, casoInicial, alCerrar }) {
       </Campo>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <Boton variante="principal" icono="check" motivo={motivo} className="w-full sm:w-auto" onClick={pedir}>
-          {t("inventario.enCamino.pedirlo")}
+        <Boton variante="principal" icono="check" disabled={guardando} className="w-full sm:w-auto" onClick={pedir}>
+          {guardando ? t("inventario.enCamino.pidiendo") : t("inventario.enCamino.pedirlo")}
         </Boton>
         <Boton variante="peligro" icono="tacho" className="w-full sm:w-auto" onClick={alCerrar}>
           {t("casos.comun.cancelar")}
@@ -432,9 +444,13 @@ function FilaDePedido({ insumo: i, sede, caso, cliente, puedeCargar, alLlegar })
           </div>
           {puedeCargar && (
             <div className="flex flex-wrap gap-2">
-              <Boton icono="pincel" motivo={editando ? t("inventario.editandoMotivo") : null} onClick={() => setEditando(true)}>
-                {t("inventario.editar")}
-              </Boton>
+              {/* Mientras se edita, "Editar" no está: el formulario de abajo
+                  tiene su Cancelar. */}
+              {!editando && (
+                <Boton icono="pincel" onClick={() => setEditando(true)}>
+                  {t("inventario.editar")}
+                </Boton>
+              )}
               <Boton icono="check" onClick={alLlegar}>
                 {t("inventario.enCamino.marcarLlego")}
               </Boton>

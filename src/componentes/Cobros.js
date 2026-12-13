@@ -35,11 +35,10 @@ import { montoValido } from "@/lib/validaciones";
 import { cuando } from "@/lib/fechas";
 import { textoDeError } from "@/lib/idioma";
 import { useIdioma } from "@/lib/useIdioma";
-import { motivoDePagos } from "@/lib/pagos";
 import { conElementos } from "@/lib/conElementos";
 import { linkDeWhatsApp, linkDeWhatsAppA } from "@/lib/seguimiento";
 import Icono from "@/componentes/Icono";
-import { Boton, Campo, Confirmar, ConIcono, Opcion, Tarjeta, TituloSeccion } from "@/componentes/ui";
+import { Boton, Campo, Confirmar, ConIcono, EnlaceChico, Opcion } from "@/componentes/ui";
 
 // La cuenta en una frase, según cómo esté. Es lo primero que se lee: el
 // número suelto no dice si está bien o si falta algo.
@@ -51,10 +50,14 @@ export function fraseDeLaCuenta(cuenta, t, locale) {
   switch (cuenta.situacion) {
     case "sin_cobrar":
       return cuenta.total > 0
-        ? { texto: t("casos.cobros.frase.sinCobrarFalta", { falta: p(cuenta.falta) }), icono: "reloj", color: "text-espera" }
+        ? { texto: t("casos.cobros.frase.sinCobrarFalta", { aprobado: p(cuenta.total) }), icono: "reloj", color: "text-espera" }
         : { texto: t("casos.cobros.frase.sinCobrar"), icono: "reloj", color: "text-tinta-media" };
     case "parcial":
-      return { texto: t("casos.cobros.frase.parcial", { falta: p(cuenta.falta) }), icono: "reloj", color: "text-espera" };
+      return {
+        texto: t("casos.cobros.frase.parcial", { aprobado: p(cuenta.total), pagado: p(cuenta.pagado), falta: p(cuenta.falta) }),
+        icono: "reloj",
+        color: "text-espera",
+      };
     case "esperando_pagos":
       return {
         texto: t("casos.cobros.frase.esperandoPagos", { pendiente: p(cuenta.pendiente) }),
@@ -148,9 +151,14 @@ export default function SeccionCobros({
   datos,
   cliente = null,
   negocio = null,
+  // Es el paso que toca en el recorrido del caso: el botón de cobrar va azul.
+  destacar = false,
 }) {
   const { t, locale } = useIdioma();
   const [anotando, setAnotando] = useState(false);
+  // Se tocó "Anotar" o "Pedir" con el monto mal: recién ahí se marca en rojo
+  // (como al iniciar sesión), en vez de apagar el botón con un motivo.
+  const [intentado, setIntentado] = useState(false);
   const [monto, setMonto] = useState("");
   const [medio, setMedio] = useState("efectivo");
   const [nota, setNota] = useState("");
@@ -232,11 +240,15 @@ export default function SeccionCobros({
 
   // Sin presupuesto, sin cobros y sin permiso para anotar: no hay nada que
   // mostrar.
-  if (!puedeCargar && !puedeDescontar && cobros.length === 0 && aprobado === 0 && !soloElNumeroViejo) return null;
+  if (!puedeCargar && !puedeDescontar && cobros.length === 0 && aprobado === 0 && !soloElNumeroViejo) {
+    return <p className="text-tinta-media">{t("casos.cobros.nadaQueCobrar")}</p>;
+  }
 
-  function abrir() {
-    const sugerido = montoSugerido(cuenta);
+  // `otro`: "Cobrar otro monto" arranca vacío; "Cobrar $X", con lo que falta.
+  function abrir(otro = false) {
+    const sugerido = otro ? null : montoSugerido(cuenta);
     setMonto(sugerido ? String(sugerido) : "");
+    setIntentado(false);
     setMedio("efectivo");
     setNota("");
     setError(null);
@@ -245,6 +257,9 @@ export default function SeccionCobros({
   }
 
   async function anotar() {
+    setIntentado(true);
+    if (!montoValido(monto)) return document.getElementById("monto-cobro")?.focus();
+    if (guardando) return;
     setError(null);
     setGuardando(true);
     const r = await datos.registrarCobro({
@@ -266,12 +281,16 @@ export default function SeccionCobros({
     const sugerido = montoSugerido(cuenta);
     setMontoPedido(sugerido ? String(sugerido) : "");
     setMedioPedido("link");
+    setIntentado(false);
     setError(null);
     setAnotando(false);
     setPidiendo(true);
   }
 
   async function pedir() {
+    setIntentado(true);
+    if (!montoValido(montoPedido)) return document.getElementById("monto-pedido")?.focus();
+    if (guardando) return;
     setError(null);
     setGuardando(true);
     const r = await datos.pedirCobroEnLinea({
@@ -301,9 +320,9 @@ export default function SeccionCobros({
   }
 
   return (
-    <>
-      <div id="cobros" className="scroll-mt-6"><TituloSeccion className="mt-12">{t("casos.cobros.titulo")}</TituloSeccion></div>
-      <Tarjeta>
+    // Sin título ni tarjeta propios: es el paso 3 del recorrido del caso, que
+    // ya los pone.
+    <div id="cobros" className="scroll-mt-6">
         {vinculadoAhora && (
           <p role="status" className="mb-4 rounded-campo bg-completo-fondo p-3 font-bold text-completo">
             {t("casos.cobros.mercadoPagoVinculado")}
@@ -453,8 +472,8 @@ export default function SeccionCobros({
               ejemplo="60000"
               inputMode="numeric"
               error={
-                montoPedido.trim() && !montoValido(montoPedido)
-                  ? t("casos.cobros.montoInvalido")
+                (intentado || montoPedido.trim()) && !montoValido(montoPedido)
+                  ? montoPedido.trim() ? t("casos.cobros.montoInvalido") : t("casos.cobros.faltaElMonto")
                   : null
               }
               value={montoPedido}
@@ -479,14 +498,8 @@ export default function SeccionCobros({
               </ul>
             </fieldset>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Boton
-                icono="listo"
-                motivo={
-                  guardando ? t("casos.cobros.armandoElPedido") : !montoValido(montoPedido) ? t("casos.cobros.faltaElMonto") : null
-                }
-                onClick={pedir}
-              >
-                {t("casos.cobros.pedirElPago")}
+              <Boton variante="principal" icono="listo" disabled={guardando} onClick={pedir}>
+                {guardando ? t("casos.cobros.armandoElPedido") : t("casos.cobros.pedirElPago")}
               </Boton>
               <Boton variante="plano" onClick={() => setPidiendo(false)}>
                 {t("casos.comun.mejorNo")}
@@ -497,47 +510,68 @@ export default function SeccionCobros({
 
         {(puedeCargar || puedeDescontar) &&
           (!anotando ? (
-            <div className="mt-5 flex flex-wrap gap-3">
-              {puedeCargar && (
-                <Boton icono="mas" onClick={abrir}>
+            // Un solo botón de cobrar, con el monto adentro: es lo que pasa casi
+            // siempre. Lo demás —otro monto, por link, no cobrarlo— son enlaces
+            // chicos abajo. Antes eran cuatro botones del mismo tamaño que
+            // competían entre sí (auditoría del caso).
+            <div className="mt-4">
+              {puedeCargar && cuenta.falta > 0 && !pidiendo && (
+                <Boton
+                  variante={destacar ? "principal" : "borde"}
+                  icono="listo"
+                  data-testid="cobro-cobrar"
+                  className="w-full sm:w-auto"
+                  onClick={() => abrir()}
+                >
+                  {t("casos.cobros.cobrar", { monto: pesos(cuenta.falta, locale) })}
+                </Boton>
+              )}
+              {puedeCargar && cuenta.falta === 0 && cuenta.total === 0 && !pidiendo && (
+                <Boton variante={destacar ? "principal" : "borde"} icono="mas" data-testid="cobro-anotar" onClick={() => abrir(true)}>
                   {t("casos.cobros.anotarUnCobro")}
                 </Boton>
               )}
-              {puedeCargar && enLinea.disponible && mercadoPagoConectado === false && (
-                <Boton variante="plano" onClick={conectarMercadoPago}>
-                  {t("casos.cobros.vincularMercadoPago")}
-                </Boton>
-              )}
-              {/* Con todo cobrado o pedido no hay nada que pedir. Sin
-                  presupuesto aprobado sí: no hay contra qué comparar. */}
-              {puedeCargar && !pidiendo && (cuenta.falta > 0 || cuenta.total === 0) && (
-                <Boton
-                  variante="neutro"
-                  icono="sobre"
-                  motivo={!enLinea.disponible ? motivoDePagos(enLinea, t) :
-                    !mercadoPagoConectado ? t("casos.cobros.primeroVincular") : null}
-                  onClick={abrirPedido}
-                >
-                  {t("casos.cobros.pedirPorLinkOQr")}
-                </Boton>
-              )}
-              {puedeDescontar && cuenta.falta > 0 && cuenta.total > 0 && !descontando && (
-                <Boton variante="plano" icono="nota" onClick={() => setDescontando(true)}>
-                  {t("casos.cobros.noLeCobro")}
-                </Boton>
-              )}
-              {puedeDescontar && cuenta.descuento > 0 && (
-                <Boton
-                  variante="plano"
-                  icono="deshacer"
-                  onClick={() => {
-                    datos.cambiarDescuento(caso.id, 0, { antes: cuenta.descuento });
-                    datos.avisarExito(t("casos.cobros.descuentoSacado"));
-                  }}
-                >
-                  {t("casos.cobros.sacarDescuento")}
-                </Boton>
-              )}
+              <div className="mt-1 flex flex-wrap gap-x-5">
+                {puedeCargar && cuenta.falta > 0 && (
+                  <EnlaceChico icono="mas" data-testid="cobro-otro-monto" onClick={() => abrir(true)}>
+                    {t("casos.cobros.cobrarOtroMonto")}
+                  </EnlaceChico>
+                )}
+                {puedeCargar && cuenta.falta === 0 && cuenta.total > 0 && (
+                  <EnlaceChico icono="mas" data-testid="cobro-anotar" onClick={() => abrir(true)}>
+                    {t("casos.cobros.anotarOtroCobro")}
+                  </EnlaceChico>
+                )}
+                {/* Por link o QR sólo si se puede; si falta vincular Mercado
+                    Pago, el enlace es para vincularlo. Sin pagos en línea en
+                    este servidor, no se ofrece. */}
+                {puedeCargar && !pidiendo && (cuenta.falta > 0 || cuenta.total === 0) && enLinea.disponible && mercadoPagoConectado && (
+                  <EnlaceChico icono="sobre" onClick={abrirPedido}>
+                    {t("casos.cobros.pedirPorLinkOQr")}
+                  </EnlaceChico>
+                )}
+                {puedeCargar && (cuenta.falta > 0 || cuenta.total === 0) && enLinea.disponible && mercadoPagoConectado === false && (
+                  <EnlaceChico icono="sobre" onClick={conectarMercadoPago}>
+                    {t("casos.cobros.vincularParaPedir")}
+                  </EnlaceChico>
+                )}
+                {puedeDescontar && cuenta.falta > 0 && cuenta.total > 0 && !descontando && (
+                  <EnlaceChico icono="nota" onClick={() => setDescontando(true)}>
+                    {t("casos.cobros.noLeCobro")}
+                  </EnlaceChico>
+                )}
+                {puedeDescontar && cuenta.descuento > 0 && (
+                  <EnlaceChico
+                    icono="deshacer"
+                    onClick={() => {
+                      datos.cambiarDescuento(caso.id, 0, { antes: cuenta.descuento });
+                      datos.avisarExito(t("casos.cobros.descuentoSacado"));
+                    }}
+                  >
+                    {t("casos.cobros.sacarDescuento")}
+                  </EnlaceChico>
+                )}
+              </div>
             </div>
           ) : (
             <div className="mt-5 rounded-tarjeta border border-borde p-4 sm:p-5">
@@ -552,7 +586,11 @@ export default function SeccionCobros({
                 }
                 ejemplo="20000"
                 inputMode="numeric"
-                error={monto.trim() && !montoValido(monto) ? t("casos.cobros.montoInvalido") : null}
+                error={
+                  (intentado || monto.trim()) && !montoValido(monto)
+                    ? monto.trim() ? t("casos.cobros.montoInvalido") : t("casos.cobros.faltaElMonto")
+                    : null
+                }
                 value={monto}
                 onChange={(ev) => setMonto(ev.target.value)}
               />
@@ -567,14 +605,8 @@ export default function SeccionCobros({
                 />
               </div>
               <div className="-mt-2 flex flex-wrap gap-3">
-                <Boton
-                  icono="listo"
-                  motivo={
-                    guardando ? t("casos.cobros.anotando") : !montoValido(monto) ? t("casos.cobros.faltaElMonto") : null
-                  }
-                  onClick={anotar}
-                >
-                  {t("casos.cobros.anotarElCobro")}
+                <Boton variante="principal" icono="listo" data-testid="cobro-anotar-confirmar" disabled={guardando} onClick={anotar}>
+                  {guardando ? t("casos.cobros.anotando") : t("casos.cobros.anotarElCobro")}
                 </Boton>
                 <Boton variante="plano" onClick={() => setAnotando(false)}>
                   {t("casos.comun.mejorNo")}
@@ -582,8 +614,7 @@ export default function SeccionCobros({
               </div>
             </div>
           ))}
-      </Tarjeta>
-    </>
+    </div>
   );
 }
 

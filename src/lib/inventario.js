@@ -143,6 +143,18 @@ export function motivoDelProducto(form, { desdeUno = false } = {}, t = tCastella
   return null;
 }
 
+// Lo mismo que motivoDelProducto, pero dicho para marcar el campo en rojo:
+// qué campo está mal (el final de su id, el que arma CamposDeProducto) y una
+// frase entera para debajo del campo. Se usa al tocar Guardar o Pedir, en vez
+// de apagar el botón con el motivo pegado (auditoría de botones grises).
+export function faltaDelProducto(form, { desdeUno = false } = {}, t = tCastellano) {
+  if (!String(form.nombre ?? "").trim()) return { campo: "nombre", frase: t("inventario.error.nombre") };
+  if (form.unidad === "caja" && !enteroDesde(form.porCaja, 1)) return { campo: "por-caja", frase: t("inventario.error.porCaja") };
+  if (desdeUno && !enteroDesde(form.cantidad, 1)) return { campo: "cantidad", frase: t("inventario.error.cantidadDesdeUno") };
+  if (Number(form.cantidad) < 0) return { campo: "cantidad", frase: t("inventario.error.cantidadNegativa") };
+  return null;
+}
+
 // Si al editar un producto del stock queda igual a otro, ése: al guardar se
 // juntan (la API hace lo mismo). Un pedido no se junta: todavía no está en el
 // estante.
