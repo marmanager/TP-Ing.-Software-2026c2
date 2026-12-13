@@ -26,7 +26,6 @@ import {
   clienteDelAlta,
   clientesConEseNombre,
   faltantesDelAlta,
-  motivoDeFaltantes,
   sugerirClientes,
 } from "@/lib/validaciones";
 import { paisInicial, telefonoLegible } from "@/lib/telefono";
@@ -151,16 +150,18 @@ function Formulario() {
     }
   }
 
-  const errorTelefono = tocado.telefono && !tel.vacio && !tel.armado.ok ? tel.armado.mensaje : null;
-
-  // El botón apagado dice por qué está apagado, no sólo que lo está. Si
-  // falta más de un dato dice cuántos, y los campos vacíos se marcan con un
-  // punto: así se ven todos de una vez (auditoría, H9).
+  // El botón no se apaga: al tocarlo con algo sin completar, cada campo que
+  // falta se marca en rojo con lo que le falta y el foco va al primero, como
+  // en iniciar sesión (auditoría de pantallas). Antes se apagaba y sumaba el
+  // motivo al lado del texto.
   const faltan = faltantesDelAlta({ nombre, telefono, identificador, servicio }, comoIdent.enFrase, t);
-  const motivoApagado = motivoDeFaltantes(faltan, t);
-  const marcar = (campo) => faltan.length > 1 && faltan.some((f) => f.campo === campo);
+  const [intentado, setIntentado] = useState(false);
+  const errorDe = (campo) => (intentado ? faltan.find((f) => f.campo === campo)?.frase ?? null : null);
+  const errorTelefono = errorDe("telefono") ?? (tocado.telefono && !tel.vacio && !tel.armado.ok ? tel.armado.mensaje : null);
 
   async function guardar() {
+    setIntentado(true);
+    if (faltan.length > 0) return document.getElementById(faltan[0].campo)?.focus();
     if (guardandoRef.current) return;
     guardandoRef.current = true;
     setGuardando(true);
@@ -251,7 +252,7 @@ function Formulario() {
         <Campo
           id="cliente"
           etiqueta={t("casos.nuevo.cliente")}
-          falta={marcar("cliente")}
+          error={errorDe("cliente")}
           ayuda={t("casos.nuevo.clienteAyuda")}
           exito={yaEsCliente ? t("casos.nuevo.yaEsCliente", { nombre: yaEsCliente.nombre }) : null}
         >
@@ -319,7 +320,6 @@ function Formulario() {
         <CampoTelefono
           id="telefono"
           etiqueta={t("casos.nuevo.telefono")}
-          falta={marcar("telefono")}
           paisPorDefecto={paisNegocio}
           error={errorTelefono}
           exito={
@@ -343,7 +343,7 @@ function Formulario() {
         <Campo
           id="identificador"
           etiqueta={comoIdent.nombre}
-          falta={marcar("identificador")}
+          error={errorDe("identificador")}
           ayuda={t("casos.nuevo.identificadorAyuda", { ejemplo: comoIdent.ejemplo })}
           autoComplete="off"
           value={identificador}
@@ -353,7 +353,7 @@ function Formulario() {
         <Campo
           id="servicio"
           etiqueta={t("casos.nuevo.servicio")}
-          falta={marcar("servicio")}
+          error={errorDe("servicio")}
           ayuda={t("casos.nuevo.servicioAyuda")}
           value={servicio}
           onChange={(e) => setServicio(e.target.value)}
@@ -408,8 +408,8 @@ function Formulario() {
           letra agrandada y la pantalla sin scrollear, el formulario empezaba
           tan abajo que el botón no llegaba a despegarse de la barra de
           secciones y quedaba tapado. Acá su contenedor es la página entera. */}
-      <BotonPrincipalFijo icono="check" motivo={guardando ? t("casos.comun.guardando") : motivoApagado} onClick={guardar}>
-        {t("casos.nuevo.guardar")}
+      <BotonPrincipalFijo icono="check" disabled={guardando} onClick={guardar}>
+        {guardando ? t("casos.comun.guardando") : t("casos.nuevo.guardar")}
       </BotonPrincipalFijo>
     </>
   );

@@ -25,7 +25,7 @@ import {
   formDeProducto,
   igualAlEditar,
   limpiarProducto,
-  motivoDelProducto,
+  faltaDelProducto,
   presentacion,
 } from "@/lib/inventario";
 import Icono from "./Icono";
@@ -49,7 +49,8 @@ export const PRODUCTO_VACIO = {
 // la vez. La cantidad dice distinto según dónde ("Cuántos tenés", "Cuántos
 // pedís", "Cuántos hay"), y el mínimo se esconde cuando lo cargado se va a
 // sumar a uno que ya existe: ése conserva el suyo.
-export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayudaCantidad, conMinimo = true }) {
+// `falta`: lo que devuelve faltaDelProducto, para marcar ese campo en rojo.
+export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayudaCantidad, conMinimo = true, falta = null }) {
   const { insumos, negocio, categorias: guardadas } = useDatos();
   const { idioma, t } = useIdioma();
   // Las categorías recién creadas con "+ Nueva" que todavía no usa ningún
@@ -57,6 +58,7 @@ export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayu
   const [agregadas, setAgregadas] = useState([]);
   const [creando, setCreando] = useState(false);
   const [nueva, setNueva] = useState("");
+  const [faltaCategoria, setFaltaCategoria] = useState(false);
   // Se guarda la clave y no el texto, así sigue al idioma si cambia.
   const [avisoCategoria, setAvisoCategoria] = useState(null);
 
@@ -69,7 +71,10 @@ export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayu
 
   function crearCategoria() {
     const texto = nueva.trim().replace(/\s+/g, " ");
-    if (!texto) return;
+    if (!texto) {
+      setFaltaCategoria(true);
+      return document.getElementById(id("categoria-nueva"))?.focus();
+    }
     // "tornillos" al lado de "Tornillos" es la misma: se elige la que hay.
     const existente = categoriaExistente(texto, categorias, negocio?.rubro);
     if (existente) {
@@ -88,6 +93,7 @@ export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayu
     <>
       <Campo
         id={id("nombre")}
+        error={falta?.campo === "nombre" ? falta.frase : null}
         etiqueta={t("inventario.producto.queEs")}
         ayuda={t("inventario.producto.queEsAyuda", { ejemplo: ejemplosDe(negocio?.rubro, idioma).insumo })}
         value={form.nombre}
@@ -141,19 +147,22 @@ export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayu
               id={id("categoria-nueva")}
               autoFocus
               value={nueva}
-              onChange={(e) => setNueva(e.target.value)}
+              onChange={(e) => {
+                setNueva(e.target.value);
+                setFaltaCategoria(false);
+              }}
+              aria-invalid={faltaCategoria ? "true" : undefined}
               onKeyDown={(e) => {
                 if (e.key === "Enter") crearCategoria();
                 if (e.key === "Escape") setCreando(false);
               }}
               placeholder={t("inventario.categorias.ejemplo")}
-              className="block min-h-12 w-full min-w-0 rounded-campo border-2 border-azul bg-tarjeta px-4 text-cuerpo sm:flex-1"
+              className={`block min-h-12 w-full min-w-0 rounded-campo border-2 bg-tarjeta px-4 text-cuerpo sm:flex-1 ${faltaCategoria ? "border-rojo" : "border-azul"}`}
             />
             <div className="flex flex-col gap-2 sm:flex-row">
               <Boton
                 icono="check"
                 className="w-full sm:w-auto"
-                motivo={!nueva.trim() ? t("ui.validaciones.faltaNombre") : null}
                 onClick={crearCategoria}
               >
                 {t("inventario.producto.agregar")}
@@ -163,7 +172,14 @@ export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayu
               </Boton>
             </div>
           </div>
-        ) : (
+        ) : null}
+        {creando && faltaCategoria && (
+          <p className="mt-2 flex items-start gap-2 font-bold text-rojo">
+            <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
+            {t("inventario.error.categoria")}
+          </p>
+        )}
+        {creando ? null : (
           <div className="mt-2 flex gap-2">
             <select
               id={id("categoria")}
@@ -225,6 +241,7 @@ export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayu
       {enCaja && (
         <Campo
           id={id("por-caja")}
+          error={falta?.campo === "por-caja" ? falta.frase : null}
           etiqueta={t("inventario.producto.porCaja")}
           type="number"
           min="1"
@@ -237,6 +254,7 @@ export function CamposDeProducto({ prefijo, form, cambiar, etiquetaCantidad, ayu
       <div className="grid gap-x-4 @md:grid-cols-2">
         <Campo
           id={id("cantidad")}
+          error={falta?.campo === "cantidad" ? falta.frase : null}
           etiqueta={etiquetaCantidad}
           ayuda={ayudaCantidad}
           type="number"
@@ -287,11 +305,13 @@ export function EdicionDeProducto({ insumo, alCerrar }) {
   const caso = pedido ? casos.find((c) => c.id === insumo.caso_id) : null;
   const igual = igualAlEditar(insumos, insumo, form);
   const nombre = insumo.nombre.toLowerCase();
-  const motivo = guardando
-    ? t("inventario.guardandoMotivo")
-    : motivoDelProducto(form, { desdeUno: pedido }, t);
+  const falta = faltaDelProducto(form, { desdeUno: pedido }, t);
+  const [intentado, setIntentado] = useState(false);
 
   async function guardar() {
+    setIntentado(true);
+    if (falta) return document.getElementById(`editar-${insumo.id}-${falta.campo}`)?.focus();
+    if (guardando) return;
     setGuardando(true);
     const r = await datos.editarInsumo(insumo.id, form);
     setGuardando(false);
@@ -341,6 +361,7 @@ export function EdicionDeProducto({ insumo, alCerrar }) {
         )}
         ayudaCantidad={t(pedido ? "inventario.producto.desdeUno" : "inventario.producto.despuesDeContar")}
         conMinimo={!igual}
+        falta={intentado ? falta : null}
       />
 
       {igual && (
@@ -374,8 +395,8 @@ export function EdicionDeProducto({ insumo, alCerrar }) {
         </div>
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Boton variante="principal" icono="check" motivo={motivo} className="w-full sm:w-auto" onClick={guardar}>
-            {t(igual ? "inventario.producto.juntarlos" : "inventario.producto.guardarCambios")}
+          <Boton variante="principal" icono="check" disabled={guardando} className="w-full sm:w-auto" onClick={guardar}>
+            {guardando ? t("casos.comun.guardando") : t(igual ? "inventario.producto.juntarlos" : "inventario.producto.guardarCambios")}
           </Boton>
           <Boton variante="plano" className="w-full sm:w-auto" onClick={alCerrar}>
             {t("inventario.producto.cancelar")}

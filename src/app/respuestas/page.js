@@ -19,7 +19,7 @@ import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import { useRespuestasSinVer } from "@/lib/useRespuestasSinVer";
 import FilaDeRespuestas from "@/componentes/FilaDeRespuestas";
-import { Cargando, ErrorGeneral, TituloPantalla, Vacio } from "@/componentes/ui";
+import { Cargando, ErrorGeneral, TituloPantalla, Vacio, Volver } from "@/componentes/ui";
 
 export default function Respuestas() {
   const { cargando } = useDatos();
@@ -31,6 +31,9 @@ export default function Respuestas() {
 
   return (
     <>
+      {/* No está en la barra lateral: se llega desde el Inicio, y se vuelve
+          ahí (auditoría: toda pantalla fuera del menú tiene su Volver). */}
+      <Volver href="/">{t("respuestas.volverAlInicio")}</Volver>
       <TituloPantalla apoyo={t("respuestas.apoyo")}>{t("respuestas.titulo")}</TituloPantalla>
 
       {!autorizado && <ErrorGeneral>{t("respuestas.sinPermiso")}</ErrorGeneral>}
