@@ -20,7 +20,9 @@ import { presentacionEstado } from "@/lib/presentacion-estados";
 import { useIdioma } from "@/lib/useIdioma";
 import Icono from "./Icono";
 
-export default function SelectorEstado({ estado, negocio, rubro, sePuedeCambiar, alElegir }) {
+// `pie`, si viene, va al final del menú: en el caso es la casilla de avisarle
+// al cliente, que se decide junto con el estado nuevo.
+export default function SelectorEstado({ estado, negocio, rubro, sePuedeCambiar, alElegir, pie = null }) {
   const { t, idioma } = useIdioma();
   const [abierto, setAbierto] = useState(false);
   const caja = useRef(null);
@@ -122,6 +124,7 @@ export default function SelectorEstado({ estado, negocio, rubro, sePuedeCambiar,
               );
             })}
           </ul>
+          {pie && <div className="border-t border-borde bg-superficie px-4 py-3">{pie}</div>}
         </div>
       )}
     </div>

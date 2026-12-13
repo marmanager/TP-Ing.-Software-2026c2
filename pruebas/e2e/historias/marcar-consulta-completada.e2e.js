@@ -7,15 +7,18 @@ describe("Historia: Marcar consulta completada", () => {
     await expect($("h1")).toHaveText(expect.stringContaining("Caso 239"));
   });
 
+  // Cobrar (paso 3 del recorrido) y entregar (paso 4). Con todo cobrado se
+  // entrega con "Entregar y cerrar"; con algo debido, sólo por "Me lo paga
+  // después". La entrega ya no pide el monto.
   async function entregar(monto = "120000") {
-    await tid("caso-entregar").click();
-    // El monto arranca como confirmación de lo aprobado (b86a1cb); escribirlo
-    // a mano pide un toque más.
-    await tid("caso-cobro-otra-cosa").click();
-    await reemplazarTexto("#cobro", monto);
-    // La entrega va en dos pasos: el cobro y lo que pasa después.
-    await tid("caso-entrega-siguiente").click();
+    await tid("cobro-otro-monto").click();
+    await reemplazarTexto("#monto-cobro", monto);
+    await tid("cobro-anotar-confirmar").click();
+    await verTexto("Anotamos");
+    await tid(monto === "120000" ? "caso-entregar" : "caso-entregar-debe").click();
     await tid("caso-entrega-confirmar").click();
+    // Lo que sigue mira el caso ya cerrado: esperar a que la API conteste.
+    await verTexto("El caso está cerrado");
   }
 
   it("AC1: permite entregar y cerrar una consulta abierta", async () => {

@@ -34,11 +34,12 @@ describe("Historia: Cambiar el estado desde el detalle del caso", () => {
     await tid("caso-estado").click();
     await expect(tid("caso-estado-opcion-completado")).not.toExist();
 
-    await tid("caso-entregar").click();
-    await verTexto("Vas a anotar que cobraste");
-    await tid("caso-cobro-otra-cosa").click();
-    await expect($("#cobro")).toBeDisplayed();
-    await verTexto("¿Cuánto cobraste?");
+    // El cobro es el paso 3 del recorrido: un botón con lo que falta, y
+    // "Cobrar otro monto" para escribirlo a mano.
+    await expect(tid("cobro-cobrar")).toHaveText(expect.stringMatching(/^Cobrar \$[0-9.]+$/));
+    await tid("cobro-otro-monto").click();
+    await expect($("#monto-cobro")).toBeDisplayed();
+    await verTexto("¿Cuánto te pagó?");
     await noVerTexto("Pasar el caso a");
   });
 });

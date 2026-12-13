@@ -48,15 +48,28 @@ function Banda({ tono, icono, texto, alDescartar, deshacer, rol, textoDescartar 
   );
 }
 
+const RECIEN = 2000;
+
 export default function Aviso() {
   const { t } = useIdioma();
   const { aviso, exito, deshacerExito, descartarAviso, descartarExito, otroNegocio } = useDatos();
 
-  // Al cambiar de pantalla la confirmación ya cumplió: no hace falta tocar "Entendido".
+  // Al cambiar de pantalla la confirmación ya cumplió: no hace falta tocar
+  // "Entendido". Salvo la que llegó recién: muchas pantallas avisan y en el
+  // mismo toque llevan a otra (crear un caso lleva al caso), y la borraba el
+  // mismo cambio de pantalla que la acompañaba. La que tiene menos de
+  // RECIEN ms sobrevive a un cambio; al siguiente, se va.
   const ruta = usePathname();
   const rutaAnterior = useRef(ruta);
+  const llego = useRef(0);
   useEffect(() => {
-    if (rutaAnterior.current !== ruta) descartarExito();
+    if (exito) llego.current = Date.now();
+  }, [exito]);
+  useEffect(() => {
+    if (rutaAnterior.current !== ruta) {
+      if (Date.now() - llego.current < RECIEN) llego.current = 0;
+      else descartarExito();
+    }
     rutaAnterior.current = ruta;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ruta]);

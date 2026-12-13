@@ -70,6 +70,10 @@ export default function AprobarPasos() {
   const [descripcion, setDescripcion] = useState("");
   const [monto, setMonto] = useState("");
   const [tocado, setTocado] = useState(false);
+  // Se tocó "Sumar el paso" o "Guardar" con algo vacío: recién ahí se marca
+  // en rojo, como al iniciar sesión, en vez de apagar el botón con un motivo.
+  const [intentoPaso, setIntentoPaso] = useState(false);
+  const [intentoDiag, setIntentoDiag] = useState(false);
   const [sacando, setSacando] = useState(null);
   // "Corregir el presupuesto": mientras está prendido aparece, en cada paso
   // que todavía espera respuesta, la opción de sacarlo. Antes estaba en cada
@@ -138,20 +142,18 @@ export default function AprobarPasos() {
       : []),
   ].join("\n");
 
+  const errorNombre = intentoPaso && !nombre.trim() ? t("casos.pasos.escribiQueHacer") : null;
   const errorMonto =
-    tocado && monto.trim() && !montoValido(monto)
+    (tocado || intentoPaso) && monto.trim() && !montoValido(monto)
       ? t("casos.pasos.errorMonto")
-      : null;
-
-  const motivoPaso = !nombre.trim()
-    ? t("casos.pasos.faltaQueHacer")
-    : !monto.trim()
-      ? t("casos.pasos.faltaCuanto")
-      : !montoValido(monto)
-        ? t("casos.pasos.montoSinPuntos")
+      : intentoPaso && !monto.trim()
+        ? t("casos.pasos.escribiCuanto")
         : null;
 
   async function sumarPaso() {
+    setIntentoPaso(true);
+    if (!nombre.trim()) return document.getElementById("paso-nombre")?.focus();
+    if (!montoValido(monto)) return document.getElementById("paso-monto")?.focus();
     const que = nombre.trim();
     const paso = await datos.agregarPaso({
       casoId: caso.id,
@@ -165,6 +167,7 @@ export default function AprobarPasos() {
     setDescripcion("");
     setMonto("");
     setTocado(false);
+    setIntentoPaso(false);
     // El formulario queda abierto y vacío: un presupuesto son varios pasos y
     // se cargan de corrido. Cada uno aparece en la lista de arriba apenas se
     // guarda, así se ve crecer sin tener que volver a abrir nada.
@@ -179,10 +182,13 @@ export default function AprobarPasos() {
     setDescripcion("");
     setMonto("");
     setTocado(false);
+    setIntentoPaso(false);
   }
 
   return (
-    <div className="mx-auto max-w-[560px]">
+    // Del mismo ancho que las demás pantallas (lo da el marco). Antes iba
+    // angosta y centrada, con márgenes distintos (auditoría del presupuesto).
+    <div>
       <Volver href={`/casos/${caso.id}`}>{t("casos.pasos.volverAlCaso")}</Volver>
 
       <h1 className="text-ident">{tituloDelCaso(caso, t)}</h1>
@@ -199,24 +205,24 @@ export default function AprobarPasos() {
         </p>
       )}
 
-      {/* Primero qué se encontró, después qué hay que hacer con eso: es el
-          orden en que pasa, y el que hace que los pasos se escriban mirando
-          el diagnóstico y no de memoria. */}
-      <TituloSeccion className="mt-10">{t("casos.pasos.diagnostico")}</TituloSeccion>
-      <Tarjeta className="mb-6">
+      {/* El presupuesto en tres pasos numerados, en el orden en que pasa:
+          qué encontraste, qué hay que hacer y cuánto sale, y mandárselo al
+          cliente. Antes "El diagnóstico" era una sección suelta arriba, sin
+          decir para qué servía, y reaparecía dentro del formulario del paso
+          sin explicación (auditoría del presupuesto). */}
+      <BloqueNumerado n={1} titulo={t("casos.pasos.bloque1")} apoyo={t("casos.pasos.bloque1Apoyo")}>
+      <Tarjeta>
         {!abierto && (puedeArmar || puedeResponder) && (
           <p className="mb-4 max-w-[65ch] text-tinta-media">
             {t("casos.pasos.cerradoDiag")}
           </p>
         )}
-        <p className="font-bold text-cuerpo">{t("casos.pasos.queEncontramos")}</p>
-
         {editandoDiag && sePuedeAvanzar ? (
           <div className="mt-2">
-            <label htmlFor="diagnostico" className="sr-only">
+            <label htmlFor="diagnostico" className="font-bold text-cuerpo">
               {t("casos.pasos.queEncontramos")}
             </label>
-            <p className="mt-1 mb-2 text-etiqueta text-tinta-media">
+            <p id="diagnostico-ayuda" className="mt-1 mb-2 text-etiqueta text-tinta-media">
               {t("casos.pasos.conTusPalabras")}
             </p>
             {/* Lo que ya estaba viene cargado en el campo, no en blanco: así
@@ -233,13 +239,22 @@ export default function AprobarPasos() {
               value={diagnostico}
               onChange={(e) => setDiagnostico(e.target.value)}
               placeholder={ejemplosDe(negocio?.rubro, idioma).diagnostico}
-              className="block w-full rounded-campo border-2 border-borde-fuerte bg-tarjeta p-4 text-cuerpo placeholder:text-tinta-suave"
+              aria-describedby={intentoDiag && !diagnostico.trim() ? "diagnostico-error" : "diagnostico-ayuda"}
+              aria-invalid={intentoDiag && !diagnostico.trim() ? "true" : undefined}
+              className={`block w-full rounded-campo border-2 bg-tarjeta p-4 text-cuerpo placeholder:text-tinta-suave ${intentoDiag && !diagnostico.trim() ? "border-rojo" : "border-borde-fuerte"}`}
             />
+            {intentoDiag && !diagnostico.trim() && (
+              <p id="diagnostico-error" className="mt-2 flex items-start gap-2 font-bold text-rojo">
+                <Icono nombre="alerta" className="mt-0.5 size-5 shrink-0" />
+                {t("casos.pasos.escribiQueEncontraste")}
+              </p>
+            )}
             <div className="mt-3 flex flex-wrap gap-3">
               <Boton
                 icono="check"
-                motivo={!diagnostico.trim() ? t("casos.pasos.faltaDiag") : null}
                 onClick={() => {
+                  setIntentoDiag(true);
+                  if (!diagnostico.trim()) return document.getElementById("diagnostico")?.focus();
                   datos.cargarDiagnostico(caso.id, diagnostico.trim());
                   datos.avisarExito(t("casos.pasos.diagGuardado", { caso: casoEnFrase(caso, t) }));
                   setEditandoDiag(false);
@@ -268,6 +283,7 @@ export default function AprobarPasos() {
                   icono="diagnostico"
                   onClick={() => {
                     setDiagnostico(caso.diagnostico ?? "");
+                    setIntentoDiag(false);
                     setEditandoDiag(true);
                   }}
                 >
@@ -278,24 +294,27 @@ export default function AprobarPasos() {
           </div>
         )}
       </Tarjeta>
+      </BloqueNumerado>
 
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
-        <TituloSeccion className="mb-0">
-          {abierto ? t("casos.pasos.pasosAAprobar") : t("casos.pasos.losPasos")}
-        </TituloSeccion>
+      <BloqueNumerado n={2} titulo={t("casos.pasos.bloque2")} apoyo={
+        corrigiendo
+          ? t("casos.pasos.sacaLosQueSobren")
+          : !abierto
+          ? t("casos.pasos.yaSeEntrego")
+          : puedeResponder
+            ? t("casos.pasos.seApruebaDeAUno")
+            : t("casos.pasos.esLoQueHayQueHacer", { quienPuede: quienPuede("aprobar_por_el_cliente", t) })
+      }>
         {sePuedeArmar && (
-          <div className="flex flex-wrap gap-2">
-            {/* El mismo arreglo que "Agregar" en inventario: mientras el
-                formulario está abierto el botón se apaga en su lugar y dice
-                por qué, en vez de cambiar a "Cerrar". Salir es "Cancelar", al
-                pie del formulario, al lado de "Sumar el paso" (SCRUM-126). */}
-            <Boton
-              icono="mas"
-              motivo={armando ? t("casos.pasos.yaEstasSumando") : null}
-              onClick={() => setArmando(true)}
-            >
-              {t("casos.pasos.sumarUno")}
-            </Boton>
+          <div className="mb-4 flex flex-wrap gap-2">
+            {/* Mientras el formulario está abierto, el botón no está: salir es
+                "Cancelar", al pie del formulario. Antes quedaba gris con "ya
+                estás sumando pasos" pegado al texto (auditoría). */}
+            {!armando && (
+              <Boton icono="mas" onClick={() => setArmando(true)}>
+                {t("casos.pasos.sumarUno")}
+              </Boton>
+            )}
             {mios.some((p) => p.estado === "esperando") && (
               <Boton
                 variante="plano"
@@ -310,16 +329,6 @@ export default function AprobarPasos() {
             )}
           </div>
         )}
-      </div>
-      <p className="mt-2 mb-4 text-tinta-media">
-        {corrigiendo
-          ? t("casos.pasos.sacaLosQueSobren")
-          : !abierto
-          ? t("casos.pasos.yaSeEntrego")
-          : puedeResponder
-            ? t("casos.pasos.seApruebaDeAUno")
-            : t("casos.pasos.esLoQueHayQueHacer", { quienPuede: quienPuede("aprobar_por_el_cliente", t) })}
-      </p>
 
       {!abierto && (puedeArmar || puedeResponder) && (
         <Tarjeta className="mb-6">
@@ -355,7 +364,7 @@ export default function AprobarPasos() {
             <div className="mb-6 rounded-campo border-l-4 border-borde-fuerte bg-superficie p-4">
               <p className="flex items-center gap-2 font-bold text-etiqueta text-tinta-media">
                 <Icono nombre="diagnostico" className="size-5" />
-                {t("casos.pasos.loQueEncontraste")}
+                {t("casos.pasos.loQueEncontrasteEnElUno")}
               </p>
               <p className="mt-1 max-w-[65ch] text-tinta-media">{caso.diagnostico}</p>
             </div>
@@ -365,6 +374,7 @@ export default function AprobarPasos() {
             etiqueta={t("casos.pasos.queHayQueHacer")}
             ayuda={t("casos.pasos.queHayQueHacerAyuda", { ejemplo: ejemplosDe(negocio?.rubro, idioma).paso })}
             autoComplete="off"
+            error={errorNombre}
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
           />
@@ -394,7 +404,7 @@ export default function AprobarPasos() {
               pasos recién cargados se leería como "borra los pasos", y no los
               borra: sólo tira lo que se estaba escribiendo. */}
           <div className="flex flex-wrap gap-3">
-            <Boton variante="principal" icono="check" motivo={motivoPaso} onClick={sumarPaso}>
+            <Boton variante="principal" icono="check" onClick={sumarPaso}>
               {t("casos.pasos.sumarElPaso")}
             </Boton>
             <Boton variante="plano" onClick={cancelarPasos}>
@@ -612,18 +622,49 @@ export default function AprobarPasos() {
           Vive acá y no en la pantalla del caso porque lo que se manda es
           esto: el presupuesto. Allá quedó el renglón que dice si ya está
           compartido y si el cliente lo abrió. */}
-      {mios.length > 0 && puedeAvanzar && (
-        <MandarleElLink
-          caso={caso}
-          cliente={cliente}
-          datos={datos}
-          mensaje={mensaje}
-          origen={origen}
-          abierto={mostrandoMensaje}
-          alAbrir={setMostrandoMensaje}
-        />
-      )}
+      </BloqueNumerado>
+
+      <BloqueNumerado
+        n={3}
+        titulo={t("casos.pasos.bloque3", { nombre: cliente?.nombre?.split(" ")[0] ?? t("casos.comun.elCliente") })}
+        apoyo={t("casos.pasos.bloque3Apoyo", { nombre: cliente?.nombre?.split(" ")[0] ?? t("casos.comun.elCliente") })}
+      >
+        {mios.length > 0 && puedeAvanzar ? (
+          <MandarleElLink
+            caso={caso}
+            cliente={cliente}
+            datos={datos}
+            mensaje={mensaje}
+            origen={origen}
+            abierto={mostrandoMensaje}
+            alAbrir={setMostrandoMensaje}
+          />
+        ) : (
+          <p className="text-tinta-media">
+            {mios.length === 0 ? t("casos.pasos.bloque3SinPasos") : t("casos.pasos.bloque3SinPermiso")}
+          </p>
+        )}
+      </BloqueNumerado>
     </div>
+  );
+}
+
+// Un bloque numerado del presupuesto: el número en un círculo, el título y
+// una línea de qué es. Mismo dibujo que los pasos del recorrido del caso, así
+// se lee que el presupuesto es el paso 1 de aquel y tiene sus propios pasos.
+function BloqueNumerado({ n, titulo, apoyo, children }) {
+  return (
+    <section className="relative mt-10 pl-12 sm:pl-14">
+      <span
+        aria-hidden="true"
+        className="absolute top-0 left-0 flex size-10 items-center justify-center rounded-full bg-azul font-bold text-cuerpo text-white"
+      >
+        {n}
+      </span>
+      <h2 className="flex min-h-10 items-center font-titulo font-extrabold text-seccion">{titulo}</h2>
+      {apoyo && <p className="mt-1 mb-4 max-w-[65ch] text-tinta-media">{apoyo}</p>}
+      {children}
+    </section>
   );
 }
 
@@ -691,7 +732,7 @@ function MandarleElLink({ caso, cliente, datos, mensaje, origen, abierto, alAbri
         type="button"
         onClick={mandar}
         data-testid="pasos-mandar"
-        className="mt-6 flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-campo bg-azul px-6 font-bold text-cuerpo text-white hover:bg-azul-apretado"
+        className="flex min-h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-campo bg-azul px-6 sm:w-auto font-bold text-cuerpo text-white hover:bg-azul-apretado"
       >
         <Icono nombre="chat" />
         {generando

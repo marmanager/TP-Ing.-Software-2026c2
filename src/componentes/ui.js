@@ -141,6 +141,23 @@ const BOTON_SUELTO_ACOSTADO =
 // es sticky y no fixed, ocupa su lugar en la página y el contenido no queda
 // tapado. Desde md en adelante no hay barra abajo y el botón va en su lugar,
 // con el mismo punto de quiebre que la barra.
+// Una acción chica al lado de un dato: "Cambiar", "Corregir", "Editar".
+// Texto azul en negrita, sin caja: como botón entero competía con el título
+// y con el botón azul de la pantalla (auditoría del caso). El área para tocar
+// sigue siendo de 48 px de alto.
+export function EnlaceChico({ children, icono, enLinea = false, className = "", ...props }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`${enLinea ? "inline-flex" : "mt-1 flex"} min-h-12 cursor-pointer items-center gap-1.5 text-etiqueta font-bold text-azul hover:underline ${className}`}
+    >
+      {icono && <Icono nombre={icono} className="size-5" />}
+      {children}
+    </button>
+  );
+}
+
 export function BotonPrincipalFijo({ children, motivo, ...props }) {
   return (
     <div

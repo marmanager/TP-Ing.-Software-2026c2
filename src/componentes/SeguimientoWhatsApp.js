@@ -67,16 +67,19 @@ export default function SeguimientoWhatsApp({ datos, cliente, valor, alCambiar, 
   const conDetalle = plantilla && plantilla.version !== "salud";
 
   return (
-    <fieldset className="my-6 border-t border-borde pt-6" disabled={guardando}>
-      {/* Flotando, la leyenda deja de ir encima del borde de arriba: queda
-          debajo de la línea, como cualquier otro título. */}
-      <legend className="float-left flex w-full items-center gap-2 font-titulo font-extrabold text-seccion">
+    // En la entrega es el bloque "Qué le mandamos", abajo de "Cuándo vuelve".
+    // Los días y el mensaje aparecen recién al marcar la casilla: antes se
+    // veían siempre, apagados, y era mucha información de golpe (auditoría
+    // del caso).
+    <fieldset className="mt-8 rounded-tarjeta bg-superficie p-4 sm:p-5" disabled={guardando}>
+      {/* Flotando, la leyenda queda adentro de la caja como cualquier título. */}
+      <legend className="float-left flex w-full items-center gap-2 font-bold text-subtitulo">
         {porMail ? (
           <Icono nombre="sobre" className="size-6 text-azul" />
         ) : (
           <Icono nombre="whatsapp" className="size-6 text-completo" />
         )}
-        {t(porMail ? "casos.seguimiento.tituloMail" : "casos.seguimiento.titulo")}
+        {t("casos.seguimiento.queLeMandamos")}
       </legend>
       <p className="clear-left mb-3 pt-2 text-etiqueta text-tinta-media">
         {plantilla ? t("casos.seguimiento.apoyoConPlantilla") : t("casos.seguimiento.apoyo")}
@@ -91,7 +94,7 @@ export default function SeguimientoWhatsApp({ datos, cliente, valor, alCambiar, 
           aria-describedby="seguimiento-entrega-ayuda"
           className="size-5 accent-azul"
         />
-        {t("casos.seguimiento.enviar")}
+        {t(porMail ? "casos.seguimiento.enviarMail" : "casos.seguimiento.enviarWhatsapp")}
       </label>
       <p id="seguimiento-entrega-ayuda" className="mb-4 text-etiqueta text-tinta-media">
         {avisos.puede ? t("casos.seguimiento.soloSiAcepto")
@@ -106,13 +109,13 @@ export default function SeguimientoWhatsApp({ datos, cliente, valor, alCambiar, 
       {configuracion && !configuracion.activo && (
         <div className="mb-4 rounded-campo bg-espera-fondo p-4">
           <p className="mb-2 text-espera">{t("casos.seguimiento.desactivado")}</p>
-          <Boton variante="borde" motivo={activando ? t("casos.seguimiento.activando") : null} onClick={activar}>
-            {t("casos.seguimiento.activar")}
+          <Boton variante="borde" disabled={activando} onClick={activar}>
+            {activando ? t("casos.seguimiento.activando") : t("casos.seguimiento.activar")}
           </Boton>
         </div>
       )}
-      {configuracion && (
-        <div className="mt-4">
+      {configuracion && valor.enviar && disponible && (
+        <div className="mt-4 border-t border-borde pt-4">
           <Campo
             id="seguimiento-entrega-dias"
             etiqueta={t("casos.seguimiento.cuantosDias")}
