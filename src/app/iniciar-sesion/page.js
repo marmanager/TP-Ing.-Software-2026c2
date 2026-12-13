@@ -5,6 +5,7 @@
 // Mail y contraseña para entrar a una cuenta ya creada, o la cuenta de
 // Google (BotonGoogle). Es también adonde vuelve Google después de entrar.
 
+import { OtraOpcion } from "@/componentes/PantallaEntrada";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ import { useAuth } from "@/lib/auth";
 import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import { useTitulo } from "@/lib/useTitulo";
-import { Boton, Campo, Tarjeta, TituloPantalla, ErrorGeneral } from "@/componentes/ui";
+import { Boton, Campo, CampoContrasena, Tarjeta, TituloPantalla, ErrorGeneral } from "@/componentes/ui";
 import BotonGoogle, { SeparadorO } from "@/componentes/BotonGoogle";
 
 export default function IniciarSesion() {
@@ -23,17 +24,17 @@ export default function IniciarSesion() {
 
   const [email, setEmail] = useState("");
   const [contrasena, setContrasena] = useState("");
-  const [verContrasena, setVerContrasena] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [errorGeneral, setErrorGeneral] = useState(null);
+  // El botón no se apaga: al tocarlo con algo vacío, el campo se marca en
+  // rojo y recibe el foco (auditoría de sesión).
+  const [intentado, setIntentado] = useState(false);
 
-  const motivo = !email.trim()
-    ? t("acceso.ingreso.faltaMail")
-    : !contrasena
-      ? t("acceso.ingreso.faltaContrasena")
-      : enviando
-        ? t("acceso.ingreso.entrando")
-        : null;
+  const mal = {
+    email: !email.trim() ? t("acceso.ingreso.faltaMail") : null,
+    contrasena: !contrasena ? t("acceso.ingreso.faltaContrasena") : null,
+  };
+  const error = (campo) => (intentado ? mal[campo] : null);
 
   const alEscribir = (set) => (e) => {
     setErrorGeneral(null);
@@ -42,7 +43,10 @@ export default function IniciarSesion() {
 
   async function entrar(ev) {
     ev.preventDefault();
-    if (motivo) return;
+    setIntentado(true);
+    const primero = ["email", "contrasena"].find((c) => mal[c]);
+    if (primero) return document.getElementById(primero)?.focus();
+    if (enviando) return;
     setErrorGeneral(null);
     setEnviando(true);
     const r = await iniciarSesion({ email, contrasena });
@@ -68,10 +72,11 @@ export default function IniciarSesion() {
           </>
         )}
 
-        <form onSubmit={entrar}>
+        <form onSubmit={entrar} noValidate>
         <Campo
           id="email"
           etiqueta={t("acceso.ingreso.mail")}
+          error={error("email")}
           type="email"
           inputMode="email"
           autoComplete="email"
@@ -79,25 +84,20 @@ export default function IniciarSesion() {
           onChange={alEscribir(setEmail)}
         />
 
-        <Campo
+        <CampoContrasena
           id="contrasena"
           etiqueta={t("acceso.ingreso.contrasena")}
-          type={verContrasena ? "text" : "password"}
+          error={error("contrasena")}
           autoComplete="current-password"
           value={contrasena}
           onChange={alEscribir(setContrasena)}
         />
-        <div className="-mt-3 mb-6 flex flex-wrap items-center justify-between gap-x-4">
-          <button
-            type="button"
-            onClick={() => setVerContrasena((v) => !v)}
-            className="inline-flex min-h-12 items-center font-bold text-azul"
-          >
-            {verContrasena ? t("acceso.ingreso.ocultar") : t("acceso.ingreso.mostrar")}
-          </button>
+        {/* Mostrar la contraseña es el ojito de adentro del campo. Antes era
+            un enlace igual a este, al lado, y se confundían. */}
+        <div className="-mt-4 mb-6 flex justify-end">
           <Link
             href="/recuperar-contrasena"
-            className="inline-flex min-h-12 items-center font-bold text-azul"
+            className="inline-flex min-h-12 items-center text-etiqueta font-bold text-azul"
           >
             {t("acceso.ingreso.olvide")}
           </Link>
@@ -110,11 +110,11 @@ export default function IniciarSesion() {
         <Boton
           variante="principal"
           icono="check"
-          motivo={motivo}
           type="submit"
+          disabled={enviando}
           className="min-h-14 w-full"
         >
-          {t("acceso.ingreso.titulo")}
+          {enviando ? t("acceso.ingreso.entrando") : t("acceso.ingreso.titulo")}
         </Boton>
         </form>
 
@@ -128,13 +128,9 @@ export default function IniciarSesion() {
       {/* Debajo de la tarjeta y como enlace, no como segundo botón de ancho
           completo: quien viene a entrar a su cuenta no está eligiendo entre
           dos caminos (auditoría, H8). */}
-      <p className="mt-6 text-tinta-media">
-        {t("acceso.ingreso.sinCuenta")}{" "}
-        <Link href="/crear-cuenta" className="font-bold text-azul">
-          {t("acceso.ingreso.crearUna")}
-        </Link>
-        .
-      </p>
+      <OtraOpcion pregunta={t("acceso.ingreso.sinCuenta")} href="/crear-cuenta">
+        {t("acceso.ingreso.crearUna")}
+      </OtraOpcion>
     </>
   );
 }
