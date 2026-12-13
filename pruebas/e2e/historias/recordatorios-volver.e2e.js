@@ -23,10 +23,28 @@ async function ponerFecha(selector, dia) {
   }, selector, dia);
 }
 
+// En "taller-completo" los avisos arrancan apagados. Prender el de volver
+// desde su pantalla, como lo haría el dueño, y volver al caso.
+async function prenderElAviso(tipo, nombre) {
+  await browser.url(`/negocio/recordatorios/${tipo}`);
+  await tid(`recordatorio-${tipo}-interruptor`).click();
+  await tid("recordatorio-guardar").click();
+  await verTexto(`«${nombre}» quedó prendido`);
+  await browser.url(ruta("/casos/{k239}"));
+  await expect($("h1")).toHaveText(expect.stringContaining("Caso 239"));
+}
+
 // La entrega ya no cobra: el caso de prueba debe lo aprobado, así que se
-// entrega por "Me lo paga después", que abre cuándo vuelve y el seguimiento.
+// entrega por "Me lo paga después". Con el aviso de volver prendido, la
+// fecha es un renglón marcado; "Cambiar la fecha" abre el campo.
 async function abrirEntrega() {
   await tid("caso-entregar-debe").click();
+  await expect(tid("aviso-volver-marcar")).toBeDisplayed();
+}
+
+async function abrirLaFecha() {
+  await abrirEntrega();
+  await tid("aviso-volver-cambiar").click();
   await expect($("#volver-en")).toBeDisplayed();
 }
 
@@ -41,17 +59,86 @@ describe("Historia: anotar cuándo le toca volver", () => {
     await expect($("h1")).toHaveText(expect.stringContaining("Caso 239"));
   });
 
-  it("AC1 y AC2: al entregar, la fecha viene cargada con el intervalo del rubro y explicada", async () => {
-    await abrirEntrega();
-    await expect($("#volver-en")).toHaveValue(fechaSugerida({ rubro: "taller", hoy: HOY }));
-    await expect($("#volver-en-ayuda")).toHaveText(expect.stringContaining("dejalo vacío"));
+  it("con los avisos apagados, la entrega no pide fecha ni mensaje", async () => {
+    await tid("caso-entregar-debe").click();
+    await verTexto("Los avisos después de entregar están apagados.");
+    await expect($("#volver-en")).not.toExist();
+    await expect(tid("aviso-volver-marcar")).not.toExist();
+    await tid("caso-entrega-confirmar").click();
+    await verTexto("El caso está cerrado");
+    await irALaFicha();
+    await noVerTexto("Le toca volver");
   });
 
-  it("nada se guarda hasta confirmar la entrega", async () => {
-    await abrirEntrega();
-    await ponerFecha("#volver-en", "2030-05-20");
-    await expect($("#volver-en")).toHaveValue("2030-05-20");
-    await noVerTexto("El caso está cerrado");
+  describe("con el aviso de volver prendido", () => {
+    beforeEach(async () => {
+      await prenderElAviso("volver", "Cuando le toca volver");
+    });
+
+    it("AC1 y AC2: al entregar, el aviso viene marcado con el intervalo del rubro", async () => {
+      await abrirEntrega();
+      await expect(tid("aviso-volver-marcar")).toBeSelected();
+      await verTexto(`El ${diaEnPalabras(fechaSugerida({ rubro: "taller", hoy: HOY }))}`);
+      await tid("aviso-volver-cambiar").click();
+      await expect($("#volver-en")).toHaveValue(fechaSugerida({ rubro: "taller", hoy: HOY }));
+    });
+
+    it("nada se guarda hasta confirmar la entrega", async () => {
+      await abrirLaFecha();
+      await ponerFecha("#volver-en", "2030-05-20");
+      await expect($("#volver-en")).toHaveValue("2030-05-20");
+      await noVerTexto("El caso está cerrado");
+    });
+
+    it("AC5: con una fecha que ya pasó, el campo se marca y no se entrega", async () => {
+      await abrirLaFecha();
+      await ponerFecha("#volver-en", "2020-01-01");
+      await verTexto("Esa fecha ya pasó.");
+      await tid("caso-entrega-confirmar").click();
+      await expect($("#volver-en")).toBeFocused();
+      await noVerTexto("El caso está cerrado");
+    });
+
+    it("AC3 y AC9: sin el aviso el caso se entrega igual, y la ficha no muestra una sección vacía", async () => {
+      await abrirEntrega();
+      await tid("aviso-volver-marcar").click();
+      await expect(tid("aviso-volver-marcar")).not.toBeSelected();
+      await tid("caso-entrega-confirmar").click();
+
+      await verTexto("El caso está cerrado");
+      await verTexto("No anotaste cuándo le toca volver.");
+      await irALaFicha();
+      await noVerTexto("Le toca volver");
+    });
+
+    it("AC6, AC7 y AC8: se entrega con fecha, sigue al recargar, se ve en la ficha y se corrige", async () => {
+      await abrirLaFecha();
+      await ponerFecha("#volver-en", "2030-05-20");
+      await tid("caso-entrega-confirmar").click();
+      await verTexto("El caso está cerrado");
+
+      await browser.refresh();
+      await verTexto(`Le toca volver el ${diaEnPalabras("2030-05-20")}`);
+
+      // Corregirla desde el caso ya entregado.
+      await tid("caso-volver-fecha").click();
+      await ponerFecha("#volver-en-cerrado", "2030-06-03");
+      await tid("caso-volver-fecha-guardar").click();
+      await verTexto(`Le toca volver el ${diaEnPalabras("2030-06-03")}`);
+
+      await irALaFicha();
+      await verTexto("Le toca volver");
+      await verTexto(`El ${diaEnPalabras("2030-06-03")}`);
+    });
+  });
+
+  it("con el mensaje de después prendido, se ofrece con sus días", async () => {
+    await prenderElAviso("cierre", "Después de entregar");
+    await tid("caso-entregar-debe").click();
+    await expect(tid("aviso-seguimiento-marcar")).not.toBeSelected();
+    await expect(tid("aviso-volver-marcar")).not.toExist();
+    await tid("aviso-seguimiento-marcar").click();
+    await expect(tid("aviso-seguimiento-cambiar")).toBeDisplayed();
   });
 
   it("si la API rechaza el cobro, el error se muestra en el cobro", async () => {
@@ -63,46 +150,5 @@ describe("Historia: anotar cuándo le toca volver", () => {
     await expect($("#monto-cobro")).toBeDisplayed();
     await expect($("p[role=alert]")).toHaveText(expect.stringContaining("supera lo que falta cobrar"));
     await noVerTexto("El caso está cerrado");
-  });
-
-  it("AC5: con una fecha que ya pasó, el campo se marca y no se entrega", async () => {
-    await abrirEntrega();
-    await ponerFecha("#volver-en", "2020-01-01");
-    await verTexto("Esa fecha ya pasó.");
-    await tid("caso-entrega-confirmar").click();
-    await expect($("#volver-en")).toBeFocused();
-    await noVerTexto("El caso está cerrado");
-  });
-
-  it("AC3 y AC9: sin fecha el caso se entrega igual, y la ficha no muestra una sección vacía", async () => {
-    await abrirEntrega();
-    await tid("cuando-vuelve-no").click();
-    await expect($("#volver-en")).toHaveValue("");
-    await tid("caso-entrega-confirmar").click();
-
-    await verTexto("El caso está cerrado");
-    await verTexto("No anotaste cuándo le toca volver.");
-    await irALaFicha();
-    await noVerTexto("Le toca volver");
-  });
-
-  it("AC6, AC7 y AC8: se entrega con fecha, sigue al recargar, se ve en la ficha y se corrige", async () => {
-    await abrirEntrega();
-    await ponerFecha("#volver-en", "2030-05-20");
-    await tid("caso-entrega-confirmar").click();
-    await verTexto("El caso está cerrado");
-
-    await browser.refresh();
-    await verTexto(`Le toca volver el ${diaEnPalabras("2030-05-20")}`);
-
-    // Corregirla desde el caso ya entregado.
-    await tid("caso-volver-fecha").click();
-    await ponerFecha("#volver-en-cerrado", "2030-06-03");
-    await tid("caso-volver-fecha-guardar").click();
-    await verTexto(`Le toca volver el ${diaEnPalabras("2030-06-03")}`);
-
-    await irALaFicha();
-    await verTexto("Le toca volver");
-    await verTexto(`El ${diaEnPalabras("2030-06-03")}`);
   });
 });
