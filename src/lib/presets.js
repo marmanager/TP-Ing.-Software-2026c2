@@ -138,7 +138,8 @@ export const PRESETS = {
       "Certificado médico",
       "Seguimiento de tratamiento",
     ],
-    modulos: ["agenda", "presupuesto"],
+    // Equipo: la secretaria o la recepción (auditoría de sesión).
+    modulos: ["agenda", "equipo", "presupuesto"],
     identificador: { nombre: "DNI", enFrase: "el DNI", ejemplo: "30123456" },
     // Guantes, jeringas, gasas: en un consultorio no hay "repuestos" ni
     // "productos", hay insumos.

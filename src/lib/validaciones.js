@@ -13,8 +13,26 @@ export const telefonoValido = (valor = "") => normalizarTelefono(valor).ok;
 export const emailValido = (valor = "") =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor.trim());
 
-// La contraseña necesita al menos 8 caracteres.
-export const contrasenaValida = (valor = "") => valor.length >= 8;
+// Lo que tiene que tener una contraseña nueva: 8 caracteres, una mayúscula,
+// un número y un símbolo. La API vuelve a mirar lo mismo
+// (TP-IngeSoft-API, src/modulos/auth/esquemas.ts). Para entrar no se mira:
+// las cuentas de antes de esta regla siguen entrando con la que tenían.
+//
+// En el orden en que se muestran en la lista de la pantalla. "clave" es la
+// del texto en ui.reglasContrasena.* y ui.validaciones.*.
+export const REGLAS_CONTRASENA = [
+  { clave: "largo", motivo: "necesitaOcho", cumple: (v) => v.length >= 8 },
+  { clave: "mayuscula", motivo: "faltaMayuscula", cumple: (v) => /\p{Lu}/u.test(v) },
+  { clave: "numero", motivo: "faltaNumero", cumple: (v) => /\p{N}/u.test(v) },
+  // Cualquier cosa que no sea letra, número ni espacio: ! # $ * - _ . @ …
+  { clave: "simbolo", motivo: "faltaSimbolo", cumple: (v) => /[^\p{L}\p{N}\s]/u.test(v) },
+];
+
+// Cada regla con si se cumple, para la lista que se va tildando.
+export const reglasDeContrasena = (valor = "") =>
+  REGLAS_CONTRASENA.map((r) => ({ clave: r.clave, motivo: r.motivo, cumple: r.cumple(valor) }));
+
+export const contrasenaValida = (valor = "") => REGLAS_CONTRASENA.every((r) => r.cumple(valor));
 
 // Si la cuenta tiene contraseña: "tiene", "no tiene" o "no se sabe". Lo dice
 // la API (auth_usuario.tiene_contrasena, de la base: 045). Si no lo dice —una
@@ -32,12 +50,14 @@ export function estadoDeLaContrasena(authUsuario, { recienCreada = false } = {})
 // dedazo deja a alguien afuera de su propia cuenta. La usan Mi perfil y la
 // pantalla a la que lleva el link del mail. `t` es el de la pantalla (idioma);
 // sin él sale en castellano.
-export const motivoDeContrasenaNueva = (nueva = "", repetida = "", t = tCastellano) =>
-  !contrasenaValida(nueva)
-    ? t("ui.validaciones.necesitaOcho")
+export const motivoDeContrasenaNueva = (nueva = "", repetida = "", t = tCastellano) => {
+  const falta = reglasDeContrasena(nueva).find((r) => !r.cumple);
+  return falta
+    ? t(`ui.validaciones.${falta.motivo}`)
     : nueva !== repetida
       ? t("ui.validaciones.repetilaIgual")
       : null;
+};
 
 // El monto va en números y sin puntos (cartilla, sección 05: «Escribí el
 // monto con números, sin puntos. Por ejemplo: 120000»). Cero no sirve: un

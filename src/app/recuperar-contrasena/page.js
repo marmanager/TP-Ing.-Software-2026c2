@@ -6,6 +6,7 @@
 // respuesta es siempre la misma exista o no la cuenta: si dijéramos "ese
 // mail no está", cualquiera podría averiguar quién tiene cuenta.
 
+import { OtraOpcion } from "@/componentes/PantallaEntrada";
 import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
@@ -27,20 +28,21 @@ export default function RecuperarContrasena() {
   const [mandado, setMandado] = useState(false);
   const [error, setError] = useState(null);
 
-  const errorEmail =
-    tocado && email.trim() && !emailValido(email)
-      ? t("acceso.recuperar.mailMalo")
-      : null;
-
-  const motivo = !email.trim()
+  // El botón no se apaga: al tocarlo con el mail vacío o mal escrito, el
+  // campo se marca en rojo (auditoría de sesión).
+  const [intentado, setIntentado] = useState(false);
+  const mal = !email.trim()
     ? t("acceso.recuperar.faltaMail")
     : !emailValido(email)
-      ? t("acceso.recuperar.mailForma")
-      : enviando
-        ? t("acceso.recuperar.mandando")
-        : null;
+      ? t("acceso.recuperar.mailMalo")
+      : null;
+  const errorEmail = intentado || (tocado && email.trim()) ? mal : null;
 
-  async function mandar() {
+  async function mandar(e) {
+    e.preventDefault();
+    setIntentado(true);
+    if (mal) return document.getElementById("email")?.focus();
+    if (enviando) return;
     setError(null);
     setEnviando(true);
     const r = await pedirResetContrasena(email);
@@ -55,18 +57,18 @@ export default function RecuperarContrasena() {
   if (mandado) {
     return (
       <>
-        <TituloPantalla apoyo={t("acceso.recuperar.mandado.apoyo")}>{t("acceso.recuperar.mandado.titulo")}</TituloPantalla>
+        <TituloPantalla>{t("acceso.recuperar.mandado.titulo")}</TituloPantalla>
         <Tarjeta>
-          <p className="flex items-start gap-2 font-bold text-completo">
-            <Icono nombre="sobre" className="mt-0.5 size-6" />
+          <p className="flex items-start gap-3 font-bold text-completo">
+            <Icono nombre="sobre" className="mt-0.5 size-6 shrink-0" />
             <span>
               {t("acceso.recuperar.mandado.mensaje", { mail: email.trim() })}
             </span>
           </p>
-          <p className="mt-2 max-w-[65ch] text-tinta-media">
+          <p className="mt-4 max-w-[65ch] text-tinta-media">
             {t("acceso.recuperar.mandado.duracion")}
           </p>
-          <div className="mt-6">
+          <div className="mt-6 border-t border-borde pt-4">
             <Link
               href="/iniciar-sesion"
               className="inline-flex min-h-12 items-center gap-2 font-bold text-azul"
@@ -87,6 +89,7 @@ export default function RecuperarContrasena() {
       </TituloPantalla>
 
       <Tarjeta>
+        <form onSubmit={mandar} noValidate>
         <Campo
           id="email"
           etiqueta={t("acceso.recuperar.mail")}
@@ -111,21 +114,18 @@ export default function RecuperarContrasena() {
         <Boton
           variante="principal"
           icono="sobre"
-          motivo={motivo}
-          onClick={mandar}
+          type="submit"
+          disabled={enviando}
           className="min-h-14 w-full"
         >
-          {t("acceso.recuperar.boton")}
+          {enviando ? t("acceso.recuperar.mandando") : t("acceso.recuperar.boton")}
         </Boton>
+        </form>
       </Tarjeta>
 
-      <p className="mt-6 text-tinta-media">
-        {t("acceso.recuperar.acordaste")}{" "}
-        <Link href="/iniciar-sesion" className="font-bold text-azul">
-          {t("acceso.iniciaSesion")}
-        </Link>
-        .
-      </p>
+      <OtraOpcion pregunta={t("acceso.recuperar.acordaste")} href="/iniciar-sesion">
+        {t("acceso.iniciaSesion")}
+      </OtraOpcion>
     </>
   );
 }

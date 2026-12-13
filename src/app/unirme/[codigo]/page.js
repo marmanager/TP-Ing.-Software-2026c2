@@ -20,6 +20,7 @@ import { pedirEntrar } from "@/lib/equipo";
 import { useTitulo } from "@/lib/useTitulo";
 import { Boton, Campo, Tarjeta, TituloPantalla, Cargando, ErrorGeneral } from "@/componentes/ui";
 import Icono from "@/componentes/Icono";
+import { OtraOpcion } from "@/componentes/PantallaEntrada";
 
 export default function Unirme() {
   const { codigo } = useParams();
@@ -108,25 +109,25 @@ export default function Unirme() {
           <p className="max-w-[65ch] text-tinta-media">
             {t("acceso.unirme.necesitasCuenta")}
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/crear-cuenta"
-              onClick={() => recordarInvitacion(codigo)}
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-campo bg-azul px-6 font-bold text-cuerpo text-white hover:bg-azul-apretado"
-            >
-              <Icono nombre="persona-mas" />
-              {t("acceso.unirme.crearMiCuenta")}
-            </Link>
-            <Link
-              href="/iniciar-sesion"
-              onClick={() => recordarInvitacion(codigo)}
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-campo border-2 border-azul bg-tarjeta px-6 font-bold text-cuerpo text-azul hover:bg-azul-claro"
-            >
-              <Icono nombre="check" />
-              {t("acceso.unirme.yaTengoCuenta")}
-            </Link>
-          </div>
+          {/* Un solo botón: lo más común es no tener cuenta. Quien ya tiene
+              una entra por el renglón de abajo, como en el resto de las
+              pantallas de entrada (auditoría de sesión). */}
+          <Link
+            href="/crear-cuenta"
+            onClick={() => recordarInvitacion(codigo)}
+            className="mt-6 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-campo bg-azul px-6 font-bold text-cuerpo text-white hover:bg-azul-apretado"
+          >
+            <Icono nombre="persona-mas" />
+            {t("acceso.unirme.crearMiCuenta")}
+          </Link>
         </Tarjeta>
+        <OtraOpcion
+          pregunta={t("acceso.crearCuenta.yaTenes")}
+          href="/iniciar-sesion"
+          onClick={() => recordarInvitacion(codigo)}
+        >
+          {t("acceso.iniciaSesion")}
+        </OtraOpcion>
       </>
     );
   }

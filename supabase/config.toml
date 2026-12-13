@@ -182,7 +182,9 @@ enable_anonymous_sign_ins = false
 # Allow/disallow testing manual linking of accounts
 enable_manual_linking = false
 # Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-minimum_password_length = 6
+# 8, como pide la app. Mayúscula, número y símbolo los miran el front y la
+# API: la opción de Supabase que los pide también exige una minúscula.
+minimum_password_length = 8
 # Passwords that do not meet the following requirements will be rejected as weak. Supported values
 # are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
 password_requirements = ""
@@ -236,15 +238,26 @@ otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
-# Use a production-ready SMTP server
-# [auth.email.smtp]
-# enabled = true
-# host = "smtp.sendgrid.net"
-# port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+# Los mails de Auth (recuperar la contraseña, confirmar el mail) salen por
+# Resend, el mismo que usa la API para los avisos. El SMTP propio de Supabase
+# manda muy pocos por hora y casi sólo a quienes están en el equipo del
+# proyecto: por eso "no llegaba el mail" (auditoría de sesión).
+#
+# En local queda apagado: los mails van a Mailpit (http://127.0.0.1:54324) y
+# no sale nada de verdad. Para probarlos con Resend, poner enabled = true y
+# RESEND_API_KEY y MAIL_REMITENTE en el entorno (los mismos de la API; el
+# remitente tiene que ser de un dominio verificado en Resend).
+#
+# En el proyecto de Supabase en la nube esto NO se lee de acá: va en
+# Authentication → Emails → SMTP Settings, con los mismos valores.
+[auth.email.smtp]
+enabled = false
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_API_KEY)"
+admin_email = "env(MAIL_REMITENTE)"
+sender_name = "MarManager"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

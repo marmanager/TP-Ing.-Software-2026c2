@@ -255,6 +255,19 @@ export function AuthProvider({ children }) {
         return { ok: true };
       },
 
+      // Borra la cuenta de quien está adentro (DELETE /cuenta, base 086). El
+      // mail escrito es la confirmación; la API y la base lo vuelven a mirar.
+      // Si se borró, la sesión ya no sirve: se limpia como al cerrarla.
+      async borrarCuenta(email) {
+        const r = await quitar("/cuenta", token, { cuerpo: { email } });
+        if (!r.ok) return r;
+        borrarSesion();
+        setSesion(null);
+        setUsuario(null);
+        setRecuperando(false);
+        return { ok: true };
+      },
+
       // La respuesta de la API no se mira a propósito: no dice si el mail
       // existe. Sólo se avisa si no hay API a la que pedírselo.
       async pedirResetContrasena(email) {

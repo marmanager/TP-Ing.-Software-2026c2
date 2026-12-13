@@ -19,6 +19,7 @@ import { textoDeError } from "@/lib/idioma";
 import { agruparPlanes, ahorroAnual, diasQueQuedan, monto } from "@/lib/suscripcion";
 import { useSuscripcionCompartida } from "@/lib/useSuscripcion";
 import { Boton, Cargando, ErrorGeneral, Tarjeta, TituloPantalla, TituloSeccion } from "@/componentes/ui";
+import SalidasSinPlan from "@/componentes/SalidasSinPlan";
 
 // Dos botones, uno prendido: Mensual / Anual y USD / ARS.
 function Eleccion({ etiqueta, opciones, valor, onChange }) {
@@ -99,6 +100,7 @@ export default function Planes() {
   const [titulo, apoyo] = encabezado(datos, t);
   const lista = agruparPlanes(planes?.precios);
   const sinPesos = !planes?.dolar;
+  const libre = datos?.motivo === "acceso_libre";
 
   return (
     <div className="mx-auto w-full max-w-hoja px-4 py-6 sm:px-6 sm:py-8">
@@ -106,7 +108,19 @@ export default function Planes() {
 
       {error && <ErrorGeneral>{textoDeError(t, error)}</ErrorGeneral>}
 
-      {datos?.prueba?.disponible && (
+      {/* Las cuentas de desarrollo o de administración no pagan: llegan acá
+          después de crear un negocio, como todos, y siguen sin elegir. */}
+      {libre && (
+        <Tarjeta className="mb-8 border-azul">
+          <p className="text-subtitulo font-bold">{t("planes.sinPlan.titulo")}</p>
+          <p className="mt-1 text-tinta-media">{t("planes.sinPlan.texto")}</p>
+          <Boton variante="principal" icono="flecha" className="mt-4" onClick={() => router.push("/")} data-testid="seguir-sin-plan">
+            {t("planes.sinPlan.boton")}
+          </Boton>
+        </Tarjeta>
+      )}
+
+      {!libre && datos?.prueba?.disponible && (
         <Tarjeta className="mb-8 border-azul">
           <p className="text-subtitulo font-bold">{t("planes.gratis.titulo")}</p>
           <p className="mt-1 text-tinta-media">
@@ -189,9 +203,11 @@ export default function Planes() {
         </p>
       </div>
 
-      {datos?.activa && (
+      {datos?.activa && !libre && (
         <Boton className="mt-8" onClick={() => router.push("/")} data-testid="ir-a-la-app">{t("planes.irALaApp")}</Boton>
       )}
+
+      <SalidasSinPlan className="mt-10 border-t border-borde pt-6" />
     </div>
   );
 }

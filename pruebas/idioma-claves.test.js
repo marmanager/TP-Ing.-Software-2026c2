@@ -56,7 +56,8 @@ test("telefono: los mensajes salen en el idioma del t que se pasa, y en castella
 test("validaciones: los motivos salen en el idioma del t que se pasa", () => {
   assert.equal(motivoDeContrasenaNueva("abc", "abc"), "necesita 8 caracteres o más");
   assert.equal(motivoDeContrasenaNueva("abc", "abc", tEn), "needs 8 characters or more");
-  assert.equal(motivoDeContrasenaNueva("12345678", "1234567", tEn), "type it the same below");
+  assert.equal(motivoDeContrasenaNueva("12345678", "12345678", tEn), "needs an uppercase letter");
+  assert.equal(motivoDeContrasenaNueva("Clave-123", "Clave-12", tEn), "type it the same below");
   const faltan = faltantesDelAlta({}, "the license plate", tEn);
   assert.deepEqual(faltan.map((f) => f.frase), ["name missing", "phone missing", "the license plate missing", "what they need is missing"]);
   assert.equal(motivoDeFaltantes(faltan, tEn), "4 details missing");
