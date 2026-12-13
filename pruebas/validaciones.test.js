@@ -10,6 +10,7 @@ import {
   emailValido,
   contrasenaValida,
   motivoDeContrasenaNueva,
+  reglasDeContrasena,
   estadoDeLaContrasena,
   montoValido,
   montoCobrado,
@@ -45,10 +46,22 @@ test("el mail necesita arroba y un punto después", () => {
   assert.equal(emailValido(""), false);
 });
 
-test("la contraseña necesita al menos 8 caracteres", () => {
-  assert.equal(contrasenaValida("12345678"), true);
-  assert.equal(contrasenaValida("1234567"), false);
+test("la contraseña nueva: 8 caracteres, una mayúscula, un número y un símbolo", () => {
+  assert.equal(contrasenaValida("Clave-123"), true);
+  assert.equal(contrasenaValida("Ñandú#2026"), true, "las mayúsculas con tilde o eñe cuentan");
+  assert.equal(contrasenaValida("Cla-123"), false, "7 caracteres");
+  assert.equal(contrasenaValida("clave-123"), false, "sin mayúscula");
+  assert.equal(contrasenaValida("Clave-abc"), false, "sin número");
+  assert.equal(contrasenaValida("Clave1234"), false, "sin símbolo");
+  assert.equal(contrasenaValida("Clave 1234"), false, "el espacio no es un símbolo");
   assert.equal(contrasenaValida(""), false);
+});
+
+test("la lista dice qué regla se cumple, en el orden de la pantalla", () => {
+  assert.deepEqual(
+    reglasDeContrasena("clave1").map((r) => [r.clave, r.cumple]),
+    [["largo", false], ["mayuscula", false], ["numero", true], ["simbolo", false]],
+  );
 });
 
 test("el monto va con números y sin puntos", () => {
@@ -222,9 +235,12 @@ test("el teléfono se compara sólo por los números", () => {
 
 test("la contraseña nueva necesita 8 caracteres y repetirla igual", () => {
   assert.equal(motivoDeContrasenaNueva("corta", "corta"), "necesita 8 caracteres o más");
-  assert.equal(motivoDeContrasenaNueva("larguita123", "larguita12"), "repetila igual abajo");
-  assert.equal(motivoDeContrasenaNueva("larguita123", ""), "repetila igual abajo");
-  assert.equal(motivoDeContrasenaNueva("larguita123", "larguita123"), null);
+  assert.equal(motivoDeContrasenaNueva("larguita123", "larguita123"), "le falta una mayúscula");
+  assert.equal(motivoDeContrasenaNueva("Larguita-x", "Larguita-x"), "le falta un número");
+  assert.equal(motivoDeContrasenaNueva("Larguita123", "Larguita123"), "le falta un símbolo");
+  assert.equal(motivoDeContrasenaNueva("Larguita-123", "Larguita-12"), "repetila igual abajo");
+  assert.equal(motivoDeContrasenaNueva("Larguita-123", ""), "repetila igual abajo");
+  assert.equal(motivoDeContrasenaNueva("Larguita-123", "Larguita-123"), null);
 });
 
 // Si la cuenta tiene contraseña lo dice la API (tiene_contrasena). Los

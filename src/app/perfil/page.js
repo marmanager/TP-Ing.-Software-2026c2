@@ -32,6 +32,7 @@ import { Boton, Campo, CampoContrasena, Cargando, ErrorGeneral, Tarjeta, TituloS
 import Suscripcion from "./Suscripcion";
 import TusNegocios from "./TusNegocios";
 import Tema from "./Tema";
+import BorrarCuenta from "./BorrarCuenta";
 import SelectorIdioma from "@/componentes/SelectorIdioma";
 import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
@@ -478,6 +479,7 @@ export default function MiPerfil() {
                             ? t("cuenta.contrasena.nuevaAyudaCrear")
                             : t("cuenta.contrasena.nuevaAyudaCambiar")
                         }
+                        reglas
                         autoComplete="new-password"
                         value={contrasena}
                         disabled={enVista}
@@ -628,6 +630,12 @@ export default function MiPerfil() {
       <Boton icono="salir" onClick={salir}>
         {t("cuenta.cerrarSesion")}
       </Boton>
+
+      {/* Lejos del resto y al final: es lo único de la pantalla que no se
+          puede deshacer. */}
+      <div className="mt-16 border-t border-borde pt-6">
+        <BorrarCuenta mail={usuario?.email ?? ""} motivo={motivoEnVista} />
+      </div>
     </>
   );
 }

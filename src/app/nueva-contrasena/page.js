@@ -17,7 +17,7 @@ import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import { useDatos } from "@/lib/datos";
 import { useTitulo } from "@/lib/useTitulo";
-import { contrasenaValida, motivoDeContrasenaNueva } from "@/lib/validaciones";
+import { contrasenaValida } from "@/lib/validaciones";
 import { Boton, CampoContrasena, Tarjeta, TituloPantalla, ErrorGeneral } from "@/componentes/ui";
 import Icono from "@/componentes/Icono";
 
@@ -34,19 +34,31 @@ export default function NuevaContrasena() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
 
-  const errorContrasena =
-    tocado && contrasena && !contrasenaValida(contrasena)
-      ? t("acceso.contrasenaCorta")
-      : null;
+  // Se pide dos veces, como en Mi perfil: se escribe sin verla. El botón no
+  // se apaga: al tocarlo con algo mal, el campo se marca en rojo y recibe el
+  // foco (auditoría de sesión).
+  const [intentado, setIntentado] = useState(false);
+  const mal = {
+    contrasena: !contrasena
+      ? t("acceso.nueva.faltaContrasena")
+      : !contrasenaValida(contrasena)
+        ? t("acceso.contrasenaCorta")
+        : null,
+    "contrasena-repetida": !repetida
+      ? t("acceso.nueva.faltaRepetida")
+      : repetida !== contrasena
+        ? t("acceso.nueva.noIguales")
+        : null,
+  };
+  const errorContrasena = intentado || (tocado && contrasena) ? mal.contrasena : null;
+  const errorRepetida = intentado || repetida ? mal["contrasena-repetida"] : null;
 
-  // Se pide dos veces, como en Mi perfil: se escribe sin verla.
-  const motivo = !contrasena
-    ? t("acceso.nueva.faltaContrasena")
-    : enviando
-      ? t("acceso.nueva.guardando")
-      : motivoDeContrasenaNueva(contrasena, repetida, t);
-
-  async function guardar() {
+  async function guardar(e) {
+    e.preventDefault();
+    setIntentado(true);
+    const primero = ["contrasena", "contrasena-repetida"].find((c) => mal[c]);
+    if (primero) return document.getElementById(primero)?.focus();
+    if (enviando) return;
     setError(null);
     setEnviando(true);
     const r = await definirContrasena(contrasena);
@@ -90,11 +102,12 @@ export default function NuevaContrasena() {
       </TituloPantalla>
 
       <Tarjeta>
+        <form onSubmit={guardar} noValidate>
         <CampoContrasena
           id="contrasena"
           etiqueta={t("acceso.nueva.contrasena")}
-          ayuda={t("acceso.nueva.ayuda")}
           error={errorContrasena}
+          reglas
           autoComplete="new-password"
           value={contrasena}
           onChange={(e) => {
@@ -106,7 +119,7 @@ export default function NuevaContrasena() {
         <CampoContrasena
           id="contrasena-repetida"
           etiqueta={t("acceso.nueva.repetida")}
-          error={repetida && contrasena !== repetida ? t("acceso.nueva.noIguales") : null}
+          error={errorRepetida}
           exito={repetida && contrasena === repetida ? t("acceso.nueva.coinciden") : null}
           autoComplete="new-password"
           value={repetida}
@@ -123,12 +136,13 @@ export default function NuevaContrasena() {
         <Boton
           variante="principal"
           icono="check"
-          motivo={motivo}
-          onClick={guardar}
+          type="submit"
+          disabled={enviando}
           className="min-h-14 w-full"
         >
-          {t("acceso.nueva.boton")}
+          {enviando ? t("acceso.nueva.guardando") : t("acceso.nueva.boton")}
         </Boton>
+        </form>
       </Tarjeta>
     </>
   );

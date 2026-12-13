@@ -7,8 +7,8 @@
 // deja la sesión abierta, así que acá sólo hay que esperar — y poder pedir
 // el mail de nuevo si no llegó.
 
+import { OtraOpcion } from "@/componentes/PantallaEntrada";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useAuth, mailAConfirmar } from "@/lib/auth";
 import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
@@ -89,13 +89,9 @@ export default function ConfirmaTuMail() {
         </div>
       </Tarjeta>
 
-      <p className="mt-6 text-tinta-media">
-        {t("acceso.confirmaMail.yaConfirmaste")}{" "}
-        <Link href="/iniciar-sesion" className="font-bold text-azul">
-          {t("acceso.iniciaSesion")}
-        </Link>
-        .
-      </p>
+      <OtraOpcion pregunta={t("acceso.confirmaMail.yaConfirmaste")} href="/iniciar-sesion">
+        {t("acceso.iniciaSesion")}
+      </OtraOpcion>
     </>
   );
 }

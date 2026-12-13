@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Icono from "./Icono";
 import { useIdioma } from "@/lib/useIdioma";
+import { reglasDeContrasena } from "@/lib/validaciones";
 
 const BASE_BOTON =
   "inline-flex items-center justify-center gap-2 rounded-campo px-6 min-h-12 " +
@@ -278,10 +279,15 @@ export function Campo({
 // Un campo de contraseña con un ojo adentro para ver lo que se escribe. Lo
 // que se ve es lo escrito en este campo: la contraseña guardada no la puede
 // mostrar nadie, porque Supabase no la guarda, guarda una huella.
-export function CampoContrasena({ etiqueta, ayuda, error, ejemplo, exito, falta, id, ...props }) {
+//
+// Con `reglas`, debajo va la lista de lo que tiene que tener una contraseña
+// nueva, tildándose mientras se escribe. Para entrar no va: ahí no se pide
+// nada nuevo.
+export function CampoContrasena({ etiqueta, ayuda, error, ejemplo, exito, falta, id, reglas = false, ...props }) {
   const { t } = useIdioma();
   const [ver, setVer] = useState(false);
   const accion = ver ? t("ui.ocultarContrasena") : t("ui.mostrarContrasena");
+  const idReglas = reglas ? `${id}-reglas` : null;
 
   return (
     <Campo id={id} etiqueta={etiqueta} ayuda={ayuda} error={error} ejemplo={ejemplo} exito={exito} falta={falta}>
@@ -289,7 +295,7 @@ export function CampoContrasena({ etiqueta, ayuda, error, ejemplo, exito, falta,
         <input
           id={id}
           type={ver ? "text" : "password"}
-          aria-describedby={[ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ") || undefined}
+          aria-describedby={[ayuda && `${id}-ayuda`, idReglas, error && `${id}-error`].filter(Boolean).join(" ") || undefined}
           aria-invalid={error ? "true" : undefined}
           className={`${claseDeEntrada({ error, exito })} pr-14`}
           {...props}
@@ -305,7 +311,33 @@ export function CampoContrasena({ etiqueta, ayuda, error, ejemplo, exito, falta,
           <Icono nombre={ver ? "ojo-tachado" : "ojo"} />
         </button>
       </div>
+      {reglas && <ReglasDeContrasena id={idReglas} valor={props.value ?? ""} />}
     </Campo>
+  );
+}
+
+// La lista de la contraseña nueva. Cada renglón dice con ícono y con palabra
+// si ya se cumple: el color solo no alcanza (auditoría, accesibilidad).
+function ReglasDeContrasena({ id, valor }) {
+  const { t } = useIdioma();
+  return (
+    <div id={id} className="mt-3">
+      <p className="text-etiqueta text-tinta-media">{t("ui.reglasContrasena.titulo")}</p>
+      <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+        {reglasDeContrasena(valor).map((r) => (
+          <li
+            key={r.clave}
+            className={`flex items-center gap-2 text-etiqueta ${r.cumple ? "font-bold text-completo" : "text-tinta-media"}`}
+          >
+            <Icono nombre={r.cumple ? "check" : "circulo"} className="size-4 shrink-0" />
+            <span>
+              {t(`ui.reglasContrasena.${r.clave}`)}
+              <span className="sr-only"> ({r.cumple ? t("ui.reglasContrasena.cumple") : t("ui.reglasContrasena.falta")})</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

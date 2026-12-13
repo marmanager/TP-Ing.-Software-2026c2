@@ -16,7 +16,7 @@ import { useIdioma } from "@/lib/useIdioma";
 import { textoDeError } from "@/lib/idioma";
 import { useTitulo } from "@/lib/useTitulo";
 import { RUBROS, preset, ejemplosDe } from "@/lib/presets";
-import { modulosDe, traducirModulo } from "@/lib/modulos";
+import { LISTA_MODULOS, estaPrendido, palabraDeBarra, traducirModulo } from "@/lib/modulos";
 import { Boton, Campo, Tarjeta, TituloPantalla } from "@/componentes/ui";
 import Icono from "@/componentes/Icono";
 
@@ -59,15 +59,30 @@ export default function CrearNegocio() {
   }, []);
 
   const elegido = rubro ? preset(rubro, idioma) : null;
-  const motivo = !nombre.trim()
-    ? t("acceso.crearNegocio.faltaNombre")
-    : !rubro
-      ? t("acceso.crearNegocio.elegiRubro")
-      : enviando
-        ? t("acceso.crearNegocio.creando")
-        : null;
+  // Todo lo que arranca prendido con el rubro, también lo que viene de
+  // fábrica (Clientes, Historial), con el nombre que tiene en el menú. Antes
+  // se listaba sólo lo propio del rubro, y al entrar el menú mostraba otras
+  // cosas con otros nombres.
+  const arranca = elegido
+    ? LISTA_MODULOS.filter((m) => estaPrendido(m.clave, elegido.modulos)).map((m) => ({
+        ...traducirModulo(m, t),
+        nombre: palabraDeBarra(m.clave, t),
+      }))
+    : [];
+
+  // El botón no se apaga: al tocarlo con algo sin completar, se marca en rojo
+  // y el foco va ahí (auditoría de sesión).
+  const [intentado, setIntentado] = useState(false);
+  const mal = {
+    nombre: !nombre.trim() ? t("acceso.crearNegocio.faltaNombre") : null,
+    rubro: !rubro ? t("acceso.crearNegocio.elegiRubro") : null,
+  };
 
   async function crear() {
+    setIntentado(true);
+    if (mal.nombre) return document.getElementById("nombre")?.focus();
+    if (mal.rubro) return document.querySelector("[data-testid^='rubro-']")?.focus();
+    if (enviando) return;
     setErrorGeneral(null);
     setEnviando(true);
     const creado = await crearNegocio({ nombre: nombre.trim(), rubro });
@@ -79,7 +94,9 @@ export default function CrearNegocio() {
     // La base ya dejó la cuenta adentro, como dueña (038). Se vuelve a leer
     // la fila entera y no sólo el negocio: el rol también cambió.
     await refrescarUsuario();
-    router.replace("/");
+    // Lo que sigue es elegir cómo se paga: el plan es del negocio, así que
+    // recién ahora hay a qué asignarlo (auditoría de sesión).
+    router.replace("/planes");
   }
 
   return (
@@ -138,6 +155,7 @@ export default function CrearNegocio() {
           id="nombre"
           etiqueta={t("acceso.crearNegocio.nombre")}
           ayuda={t("acceso.crearNegocio.nombreAyuda", { ejemplo: ejemplosDe(rubro, idioma).negocio })}
+          error={intentado ? mal.nombre : null}
           autoComplete="off"
           value={nombre}
           onChange={(e) => {
@@ -146,11 +164,17 @@ export default function CrearNegocio() {
           }}
         />
 
-        <p className="font-bold text-cuerpo">{t("acceso.crearNegocio.dedica")}</p>
+        <p id="rubros" className="font-bold text-cuerpo">{t("acceso.crearNegocio.dedica")}</p>
         <p className="mt-1 mb-3 text-apoyo text-tinta-suave">
           {t("acceso.crearNegocio.dedicaAyuda")}
         </p>
-        <ul className="grid gap-3">
+        {intentado && mal.rubro && (
+          <p className="mb-3 flex items-start gap-2 font-bold text-rojo text-etiqueta">
+            <Icono nombre="alerta" className="mt-px size-5" />
+            <span>{mal.rubro}</span>
+          </p>
+        )}
+        <ul aria-labelledby="rubros" className="grid gap-3">
           {RUBROS.map((rubroEs) => {
             const r = preset(rubroEs.clave, idioma);
             const sel = r.clave === rubro;
@@ -168,7 +192,9 @@ export default function CrearNegocio() {
                     "flex w-full flex-col rounded-tarjeta border-2 p-4 text-left",
                     sel
                       ? "border-azul bg-azul-claro"
-                      : "border-borde bg-tarjeta hover:bg-superficie",
+                      : intentado && mal.rubro
+                        ? "border-rojo bg-tarjeta hover:bg-superficie"
+                        : "border-borde bg-tarjeta hover:bg-superficie",
                   ].join(" ")}
                 >
                   <span
@@ -186,7 +212,7 @@ export default function CrearNegocio() {
 
         {/* "Personalizable" no trae módulos: una lista vacía bajo "vas a
             arrancar con" parecería un error. */}
-        {elegido && modulosDe(elegido.modulos).length === 0 && (
+        {elegido && arranca.length === 0 && (
           <div className="mt-6 rounded-tarjeta bg-superficie p-4">
             <p className="font-bold text-cuerpo">{t("acceso.crearNegocio.sinSecciones")}</p>
             <p className="mt-2 text-tinta-media">
@@ -195,11 +221,11 @@ export default function CrearNegocio() {
           </div>
         )}
 
-        {elegido && modulosDe(elegido.modulos).length > 0 && (
+        {elegido && arranca.length > 0 && (
           <div className="mt-6 rounded-tarjeta bg-superficie p-4">
             <p className="font-bold text-cuerpo">{t("acceso.crearNegocio.arrancas", { rubro: elegido.nombre })}</p>
             <ul className="mt-2 flex flex-col gap-2">
-              {modulosDe(elegido.modulos).map((m) => traducirModulo(m, t)).map((m) => (
+              {arranca.map((m) => (
                 <li key={m.clave} className="flex items-start gap-2 text-tinta-media">
                   <Icono nombre={m.icono} className="mt-0.5 size-5" />
                   <span>
@@ -225,12 +251,12 @@ export default function CrearNegocio() {
           <Boton
             variante="principal"
             icono="check"
-            motivo={motivo}
+            disabled={enviando}
             onClick={crear}
             data-testid="crear-negocio-crear"
             className="min-h-14 w-full"
           >
-            {t("acceso.crearNegocio.boton")}
+            {enviando ? t("acceso.crearNegocio.creando") : t("acceso.crearNegocio.boton")}
           </Boton>
         </div>
       </Tarjeta>
