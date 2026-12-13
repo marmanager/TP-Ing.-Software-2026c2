@@ -18,7 +18,9 @@ import { useIdioma } from "@/lib/useIdioma";
 // "aviso" es lo que va a pasar con el aviso por WhatsApp de esa fecha
 // (R-2b, avisoAlAnotarVolver): si está apagado se dice acá, así nadie cree
 // que el sistema va a avisar cuando no.
-export default function CuandoVuelve({ id = "volver-en", valor, alCambiar, hoy, sugerencia, error, aviso, disabled }) {
+// "sinNoVuelve": sin el botón "No tiene que volver", cuando quien lo usa
+// ya tiene su propia casilla para eso (la entrega, AvisosAlEntregar).
+export default function CuandoVuelve({ id = "volver-en", valor, alCambiar, hoy, sugerencia, error, aviso, disabled, sinNoVuelve = false }) {
   const { locale, t } = useIdioma();
   // "cada 90 días" se dice "cada 3 meses".
   const meses = sugerencia ? Math.round(sugerencia.dias / 30.4) : 0;
@@ -63,9 +65,11 @@ export default function CuandoVuelve({ id = "volver-en", valor, alCambiar, hoy, 
               <span>{aviso}</span>
             </p>
           )}
-          <Boton variante="plano" icono="cruz" disabled={disabled} onClick={() => alCambiar("")} data-testid="cuando-vuelve-no">
-            {t("agenda.cuandoVuelve.noVuelve")}
-          </Boton>
+          {!sinNoVuelve && (
+            <Boton variante="plano" icono="cruz" disabled={disabled} onClick={() => alCambiar("")} data-testid="cuando-vuelve-no">
+              {t("agenda.cuandoVuelve.noVuelve")}
+            </Boton>
+          )}
         </div>
       )}
     </div>
