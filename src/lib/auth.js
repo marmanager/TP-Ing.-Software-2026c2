@@ -26,6 +26,11 @@ import {
   tokenVigente,
 } from "./sesion.js";
 
+// Entrar es lo primero que se pide después de un rato, y la API (Render) puede
+// estar dormida: despertarla tarda más que los 15 s de siempre. Sin esto, el
+// primer intento da "no pudimos conectarnos" y el segundo entra.
+const ESPERA_LARGA = { segundos: 60 };
+
 const LLAVE_MAIL = "marmanager.mail-a-confirmar";
 const LLAVE_INVITACION = "marmanager.invitacion";
 const Contexto = createContext(null);
@@ -214,7 +219,7 @@ export function AuthProvider({ children }) {
       tokenActual: tokenVigente,
 
       async crearCuenta({ nombre, email, telefono, contrasena }) {
-        const r = await mandar("/cuentas", { nombre, email, telefono, contrasena });
+        const r = await mandar("/cuentas", { nombre, email, telefono, contrasena }, null, ESPERA_LARGA);
         if (!r.ok) return r;
         if (r.datos.necesita_confirmar) {
           conStorage(null, (s) => s.setItem(LLAVE_MAIL, email.trim()));
@@ -225,7 +230,7 @@ export function AuthProvider({ children }) {
       },
 
       async iniciarSesion({ email, contrasena }) {
-        const r = await mandar("/sesiones", { email, contrasena });
+        const r = await mandar("/sesiones", { email, contrasena }, null, ESPERA_LARGA);
         if (!r.ok) return r;
         entrar(r);
         return { ok: true };
@@ -240,7 +245,7 @@ export function AuthProvider({ children }) {
       // Pide sólo quién es la persona: NO conecta Google Calendar, que es un
       // permiso aparte (src/lib/google-calendar-server.js).
       async entrarConGoogle() {
-        const r = await mandar("/sesiones/google", {});
+        const r = await mandar("/sesiones/google", {}, null, ESPERA_LARGA);
         if (!r.ok) return r;
         window.location.assign(r.datos.url);
         return { ok: true };
