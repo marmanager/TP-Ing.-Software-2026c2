@@ -553,8 +553,8 @@ export default {
     },
     cadaCuanto: "How often you pay",
     cupos: {
-      empleados: "Up to {n} employees per business",
-      negocios: { one: "Up to {n} business per account", other: "Up to {n} businesses per account" },
+      empleados: "1 administrator + up to {n} employee accounts per business",
+      negocios: { one: "Your account includes 1 business", other: "Your account includes up to {n} businesses" },
     },
     mensual: "Monthly",
     anual: "Yearly · 2 months free",

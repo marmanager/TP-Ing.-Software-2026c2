@@ -563,8 +563,8 @@ export default {
     },
     cadaCuanto: "Cada cuánto se paga",
     cupos: {
-      empleados: "Hasta {n} empleados por negocio",
-      negocios: { one: "Hasta {n} negocio por cuenta", other: "Hasta {n} negocios por cuenta" },
+      empleados: "1 administrador + hasta {n} cuentas de empleados por negocio",
+      negocios: { one: "Tu cuenta incluye 1 negocio", other: "Tu cuenta incluye hasta {n} negocios" },
     },
     mensual: "Mensual",
     anual: "Anual · 2 meses gratis",
