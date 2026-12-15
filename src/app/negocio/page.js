@@ -8,7 +8,7 @@
 //
 // Los módulos tienen pantalla propia: acá queda el resumen y el enlace.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useDatos } from "@/lib/datos";
 import { useAuth } from "@/lib/auth";
@@ -34,7 +34,7 @@ import ConexionMercadoPago from "@/componentes/ConexionMercadoPago";
 import SedesVinculadas from "@/componentes/SedesVinculadas";
 import VincularGoogleCalendar from "@/componentes/VincularGoogleCalendar";
 import ConfiguracionEstados from "@/componentes/ConfiguracionEstados";
-import { Boton, Campo, Cargando, Tarjeta, TituloSeccion } from "@/componentes/ui";
+import { Boton, Campo, Cargando, Tarjeta, TituloSeccion, Volver } from "@/componentes/ui";
 import { emailValido } from "@/lib/recordatorios";
 import ResumenRecordatorios from "@/componentes/ResumenRecordatorios";
 import BorrarNegocio from "@/componentes/BorrarNegocio";
@@ -45,6 +45,15 @@ export default function MiNegocio() {
   const { usuario } = useAuth();
   const { idioma, locale, t } = useIdioma();
   useTitulo(t("negocio.titulo"));
+
+  // Desde un caso, a cargar lo que le falta al aviso del estado
+  // (?volver=/casos/…): un camino de vuelta a ese caso. Se lee en el
+  // navegador; sólo se acepta una ruta de caso.
+  const [volverAlCaso, setVolverAlCaso] = useState(null);
+  useEffect(() => {
+    const destino = new URLSearchParams(window.location.search).get("volver");
+    if (destino && /^\/casos\/[\w-]+$/.test(destino)) setVolverAlCaso(destino);
+  }, []);
 
   // Cambiar el rubro va en dos pasos: elegir y confirmar.
   const [cambiandoRubro, setCambiandoRubro] = useState(false);
@@ -92,6 +101,16 @@ export default function MiNegocio() {
     setMenuFoto(false);
     setEditandoFicha(true);
   }
+
+  // Llegando desde un caso, se viene a cargar los datos: el formulario ya
+  // abierto. Una sola vez, cuando el negocio está leído.
+  const abiertaDesdeElCaso = useRef(false);
+  useEffect(() => {
+    if (!volverAlCaso || !negocio || abiertaDesdeElCaso.current) return;
+    abiertaDesdeElCaso.current = true;
+    abrirEdicion();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volverAlCaso, negocio]);
 
   function cancelarEdicion() {
     setEditandoFicha(false);
@@ -221,6 +240,7 @@ export default function MiNegocio() {
 
   return (
     <>
+      {volverAlCaso && <Volver href={volverAlCaso}>{t("negocio.volverAlCaso")}</Volver>}
       <h1 className="text-pantalla">{t("negocio.titulo")}</h1>
       <p className="mt-1 mb-6 max-w-[65ch] text-tinta-media">
         {t("negocio.apoyo")}
