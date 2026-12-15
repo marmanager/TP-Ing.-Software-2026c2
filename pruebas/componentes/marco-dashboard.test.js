@@ -1,6 +1,8 @@
 // El marco que comparten los cinco dashboards (P7): mientras carga, el
 // esqueleto; si falló, el error con "Reintentar"; si salió bien, lo propio
 // de cada uno. Y "Actualizar" apagado mientras carga.
+// Lo propio es una función: si se armara mientras carga o cuando falló, leería
+// datos en null y rompería toda la pantalla (pasó en Estadísticas).
 
 import { expect, test } from "@jest/globals";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,7 +14,10 @@ const dibujar = (consulta) =>
   renderToStaticMarkup(
     <IdiomaProvider idioma="es" diccionario={es} base={null}>
       <MarcoDashboard titulo="Cobros" consulta={{ reintentar: () => {}, ...consulta }}>
-        <p>lo propio</p>
+        {() => {
+          if (!consulta.respuesta?.ok) throw new Error("armó lo propio sin datos");
+          return <p>lo propio</p>;
+        }}
       </MarcoDashboard>
     </IdiomaProvider>
   );

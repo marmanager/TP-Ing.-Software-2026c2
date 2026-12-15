@@ -55,6 +55,7 @@ export default function CasosDashboard({ periodo }) {
 
   return (
     <MarcoDashboard titulo={t("dashboard.categorias.casos.nombre")} consulta={consulta}>
+      {() => (<>
           <div className="grid min-w-0 items-stretch gap-6 xl:grid-cols-2">
             <Tarjeta className="min-w-0">
               <figure aria-labelledby="casos-actividad-titulo" aria-describedby="casos-actividad-descripcion">
@@ -112,6 +113,7 @@ export default function CasosDashboard({ periodo }) {
           <p className="mt-4 text-etiqueta text-tinta-media">
             {t("dashboard.consultado", { hora: horaDeConsulta(estadisticas.actualizado_en, locale) })}
           </p>
+      </>)}
     </MarcoDashboard>
   );
 }
