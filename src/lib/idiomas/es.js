@@ -562,6 +562,10 @@ export default {
       empezar: "Empezar mi mes gratis",
     },
     cadaCuanto: "Cada cuánto se paga",
+    cupos: {
+      empleados: "Hasta {n} empleados por negocio",
+      negocios: { one: "Hasta {n} negocio por cuenta", other: "Hasta {n} negocios por cuenta" },
+    },
     mensual: "Mensual",
     anual: "Anual · 2 meses gratis",
     porMes: "/ mes",

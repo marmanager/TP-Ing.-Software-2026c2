@@ -151,10 +151,20 @@ export default function Planes() {
             const precio = p[periodo];
             const texto = monto(precio, moneda, locale);
             const ahorro = periodo === "anual" ? ahorroAnual(p.mensual, p.anual, moneda, locale) : null;
+            const cupos = p.plan === "Básico"
+              ? [t("planes.cupos.empleados", { n: 3 }), t("planes.cupos.negocios", { n: 1 })]
+              : p.plan === "Pro"
+                ? [t("planes.cupos.empleados", { n: 10 }), t("planes.cupos.negocios", { n: 3 })]
+                : [];
             return (
               <Tarjeta key={p.plan} className="flex flex-col">
                 <p className="text-subtitulo font-bold">{p.plan}</p>
                 <p className="mt-1 text-tinta-media">{p.descripcion}</p>
+                {cupos.length > 0 && (
+                  <ul className="mt-3 list-inside list-disc space-y-1 text-cuerpo">
+                    {cupos.map((cupo) => <li key={cupo}>{cupo}</li>)}
+                  </ul>
+                )}
                 <p className="mt-4 text-pantalla">
                   {texto ?? "—"}
                   <span className="text-cuerpo text-tinta-media"> {periodo === "anual" ? t("planes.porAnio") : t("planes.porMes")}</span>

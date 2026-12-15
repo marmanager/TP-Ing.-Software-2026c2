@@ -552,6 +552,10 @@ export default {
       empezar: "Start my free month",
     },
     cadaCuanto: "How often you pay",
+    cupos: {
+      empleados: "Up to {n} employees per business",
+      negocios: { one: "Up to {n} business per account", other: "Up to {n} businesses per account" },
+    },
     mensual: "Monthly",
     anual: "Yearly · 2 months free",
     porMes: "/ month",
