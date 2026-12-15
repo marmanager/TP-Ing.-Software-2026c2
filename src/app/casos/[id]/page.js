@@ -33,10 +33,12 @@ import {
   avisoDeVolver,
   avisosDelCliente,
   errorDeVolverEn,
+  faltanDatosDelNegocio,
+  faltanParaElAvisoDeEstado,
   fechaSugerida,
   intervaloDeducido,
 } from "@/lib/recordatorios";
-import { useRecordatorioVolver } from "@/lib/useRecordatorioVolver";
+import { recordatorioVolverDe, useConfiguracionSeguimiento } from "@/lib/useRecordatorioVolver";
 import { presentacionEstado } from "@/lib/presentacion-estados";
 import { hijosActivos } from "@/lib/modulos";
 import { casoEnFrase, lineaDelCaso, subtituloDelCaso, tituloDelCaso } from "@/lib/nombres";
@@ -121,7 +123,14 @@ export default function VerCaso() {
   const [errorVolver, setErrorVolver] = useState(null);
   // Cómo está el aviso de que le toca volver (R-2b): para decir, al anotar
   // la fecha, si se le va a avisar, y en el caso cerrado, cuándo sale.
-  const recordatorioVolver = useRecordatorioVolver();
+  // La misma configuración dice si los avisos salen con plantilla, para
+  // saber antes de cambiar el estado si al negocio le falta algún dato.
+  const configSeguimiento = useConfiguracionSeguimiento();
+  const recordatorioVolver = recordatorioVolverDe(configSeguimiento);
+  // El estado que se eligió con "avisarle" marcado cuando el aviso no iba a
+  // salir por falta de datos del negocio: { estado, faltan }. Se frena ahí y
+  // se pregunta, en vez de cambiarlo y decir después que no salió.
+  const [avisoSinDatos, setAvisoSinDatos] = useState(null);
 
   useEffect(() => {
     setNotificarCliente(false);
@@ -215,13 +224,15 @@ export default function VerCaso() {
     }
   }
 
-  async function cambiarEstadoDelCaso(nuevo) {
+  async function cambiarEstadoDelCaso(nuevo, { sinAvisar = false } = {}) {
     if (cambiandoEstado || cerrando) return;
+    const avisar = notificarCliente && puedeNotificar && !sinAvisar;
+    const faltan = avisar ? faltanParaElAvisoDeEstado({ negocio, estado: nuevo, configuracion: configSeguimiento }) : [];
+    if (faltan.length) return setAvisoSinDatos({ estado: nuevo, faltan });
+    setAvisoSinDatos(null);
     setCambiandoEstado(true);
     try {
-      await datos.cambiarEstado(caso.id, nuevo, {
-        notificarCliente: notificarCliente && puedeNotificar,
-      });
+      await datos.cambiarEstado(caso.id, nuevo, { notificarCliente: avisar });
     } finally {
       setCambiandoEstado(false);
     }
@@ -421,6 +432,39 @@ export default function VerCaso() {
             />
             )}
           </div>
+
+          {/* El aviso no iba a salir: se dice antes de cambiar el estado, con
+              lo que falta y dónde cargarlo, o se cambia sin avisarle. */}
+          {avisoSinDatos && !editandoCaso && (
+            <div role="alert" data-testid="caso-aviso-sin-datos" className="mt-4 rounded-campo border-2 border-espera bg-espera-fondo p-4">
+              <ConIcono icono="alerta" className="gap-2 font-bold text-cuerpo text-espera">
+                {t(porMail ? "casos.detalle.avisoNoSaleMail" : "casos.detalle.avisoNoSale", {
+                  estado: nombreEstado(avisoSinDatos.estado),
+                  nombre: cliente?.nombre?.split(" ")[0] ?? t("casos.comun.elCliente"),
+                })}
+              </ConIcono>
+              <p className="mt-1 max-w-[65ch] text-tinta">{faltanDatosDelNegocio(avisoSinDatos.faltan, { t })}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Link
+                  href={`/negocio?volver=${encodeURIComponent(`/casos/${caso.id}`)}`}
+                  data-testid="caso-aviso-sin-datos-completar"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-campo bg-azul px-6 font-bold text-cuerpo text-white hover:bg-azul-apretado"
+                >
+                  {t("recordatorios.plantillas.completar")}
+                </Link>
+                <EnlaceChico
+                  enLinea
+                  data-testid="caso-aviso-sin-datos-igual"
+                  onClick={() => cambiarEstadoDelCaso(avisoSinDatos.estado, { sinAvisar: true })}
+                >
+                  {t("casos.detalle.pasarSinAvisar", { estado: nombreEstado(avisoSinDatos.estado) })}
+                </EnlaceChico>
+                <EnlaceChico enLinea onClick={() => setAvisoSinDatos(null)}>
+                  {t("casos.detalle.dejarComoEsta")}
+                </EnlaceChico>
+              </div>
+            </div>
+          )}
 
           {!editandoCaso && (<>
           <p className="mt-4 text-cuerpo">

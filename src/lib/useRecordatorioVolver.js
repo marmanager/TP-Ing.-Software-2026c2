@@ -9,9 +9,11 @@ import { useEffect, useRef, useState } from "react";
 import { useDatos } from "./datos";
 import { recordatoriosDeLaApi } from "./recordatorios.js";
 
-export function useRecordatorioVolver() {
+// La configuración del seguimiento tal como la da la API, o null mientras no
+// se leyó o si no se pudo leer.
+export function useConfiguracionSeguimiento() {
   const datos = useDatos();
-  const [volver, setVolver] = useState(null);
+  const [configuracion, setConfiguracion] = useState(null);
   const acciones = useRef(datos);
   acciones.current = datos;
   const negocioId = datos.negocio?.id;
@@ -21,10 +23,17 @@ export function useRecordatorioVolver() {
     let vivo = true;
     (async () => {
       const r = await acciones.current.consultarSeguimiento();
-      if (vivo) setVolver(r.ok ? recordatoriosDeLaApi(r.configuracion).volver ?? null : null);
+      if (vivo) setConfiguracion(r.ok ? r.configuracion : null);
     })();
     return () => { vivo = false; };
   }, [negocioId]);
 
-  return volver;
+  return configuracion;
+}
+
+export const recordatorioVolverDe = (configuracion) =>
+  configuracion ? recordatoriosDeLaApi(configuracion).volver ?? null : null;
+
+export function useRecordatorioVolver() {
+  return recordatorioVolverDe(useConfiguracionSeguimiento());
 }

@@ -486,6 +486,33 @@ export function faltanDatosDelNegocio(faltan, opciones) {
   return t("recordatorios.plantillas.faltan", { lista });
 }
 
+// Si la API manda con plantillas (aprobadas por Meta). La configuración no
+// trae el aviso de estado, pero las plantillas se prenden todas juntas: si
+// alguna de los recordatorios está prendida, también la del estado.
+export function hayPlantillasPrendidas(configuracion) {
+  const tipos = [configuracion, configuracion?.turno, configuracion?.volver, configuracion?.presupuesto];
+  return tipos.some((c) => (c?.versiones ?? []).some((v) => v.prendida));
+}
+
+// Lo que le falta al negocio para que salga el aviso de pasar un caso a
+// "estado", la misma cuenta que hace la API al mandarlo (con-plantilla.ts):
+// sin el nombre no sale ninguno, y el de "listo para retirar" (revisión
+// final, salvo en salud) lleva además la dirección y el teléfono. Sin eso la
+// API cambia el estado pero cancela el aviso; acá se dice antes, para que se
+// pueda cargar. Con la configuración leída y ninguna plantilla prendida, el
+// aviso sale en texto libre y no le falta nada. Sin leerla, se avisa igual:
+// mejor un aviso de más que un WhatsApp que no llega.
+export function faltanParaElAvisoDeEstado({ negocio, estado, configuracion = null }) {
+  if (configuracion && !hayPlantillasPrendidas(configuracion)) return [];
+  const falta = [];
+  if (!negocio?.nombre?.trim()) falta.push("nombre");
+  if (estado === "revision_final" && negocio?.rubro !== "medicina") {
+    if (!negocio?.direccion?.trim()) falta.push("direccion");
+    if (!negocio?.telefono?.trim()) falta.push("telefono");
+  }
+  return falta;
+}
+
 // Un tipo que la API no manda no se ofrece: una API sin R-2a no tiene
 // "volver", y configurarlo no haría nada.
 export function recordatoriosDeLaApi(config) {

@@ -775,6 +775,10 @@ export default {
       quedaDebiendo: "Queda debiendo {monto}: lo vas a ver en Cobros hasta que te lo pague.",
     },
     detalle: {
+      avisoNoSale: "Si lo pasás a «{estado}», el WhatsApp a {nombre} no va a salir.",
+      avisoNoSaleMail: "Si lo pasás a «{estado}», el mail a {nombre} no va a salir.",
+      pasarSinAvisar: "Pasarlo a «{estado}» sin avisarle",
+      dejarComoEsta: "Dejarlo como está",
       escribiIdentificador: "Escribí {identificador}.",
       escribiLaNota: "Escribí qué querés anotar.",
       escribiQueNecesita: "Escribí qué necesita.",
@@ -2316,6 +2320,7 @@ export default {
     },
   },
   negocio: {
+    volverAlCaso: "Volver al caso",
     volver: "Volver a Mi negocio",
     apoyo: "Cómo se llaman las cosas en tu oficio, y qué tenés cargado hasta ahora.",
     ficha: {

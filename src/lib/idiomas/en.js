@@ -765,6 +765,10 @@ export default {
       quedaDebiendo: "They still owe {monto}: you'll see it under Payments until they pay.",
     },
     detalle: {
+      avisoNoSale: "If you move it to “{estado}”, the WhatsApp to {nombre} won't be sent.",
+      avisoNoSaleMail: "If you move it to “{estado}”, the email to {nombre} won't be sent.",
+      pasarSinAvisar: "Move it to “{estado}” without notifying",
+      dejarComoEsta: "Leave it as it is",
       escribiIdentificador: "Write {identificador}.",
       escribiLaNota: "Write what you want to note down.",
       escribiQueNecesita: "Write what they need.",
@@ -2306,6 +2310,7 @@ export default {
     },
   },
   negocio: {
+    volverAlCaso: "Back to the case",
     volver: "Back to My business",
     apoyo: "What things are called in your trade, and what you've loaded so far.",
     ficha: {
