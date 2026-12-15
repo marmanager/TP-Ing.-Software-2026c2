@@ -17,8 +17,8 @@ import es from "../src/lib/idiomas/es.js";
 import en from "../src/lib/idiomas/en.js";
 
 describe("los módulos que muestra la bienvenida", () => {
-  test("son seis con pantalla y tres al pie, sin repetirse", () => {
-    assert.equal(MODULOS_DE_LA_BIENVENIDA.length, 6);
+  test("son cinco con pantalla y tres al pie, sin repetirse", () => {
+    assert.equal(MODULOS_DE_LA_BIENVENIDA.length, 5);
     assert.equal(MODULOS_AL_PIE.length, 3);
     const todos = [...MODULOS_DE_LA_BIENVENIDA, ...MODULOS_AL_PIE];
     assert.equal(new Set(todos).size, todos.length);
@@ -28,6 +28,7 @@ describe("los módulos que muestra la bienvenida", () => {
     for (const clave of [...MODULOS_DE_LA_BIENVENIDA, ...MODULOS_AL_PIE]) {
       assert.ok(MODULOS[clave], `${clave} no está en MODULOS`);
       assert.ok(MODULOS[clave].icono, `${clave} no tiene ícono`);
+      assert.ok(!MODULOS[clave].oculto, `${clave} está oculto y no va en la bienvenida`);
       for (const d of [es, en]) assert.ok(d.modulos[clave]?.nombre, `${clave} no tiene nombre traducido`);
     }
   });

@@ -63,7 +63,7 @@ export default function Modulos() {
       </p>
 
       <ul className="grid gap-3">
-        {LISTA_MODULOS.map((modulo) => {
+        {LISTA_MODULOS.filter((modulo) => !modulo.oculto).map((modulo) => {
           const m = traducirModulo(modulo, t);
           const prendido = estaPrendido(m.clave, activos);
           // Las pantallas de adentro que están prendidas. Para un negocio de

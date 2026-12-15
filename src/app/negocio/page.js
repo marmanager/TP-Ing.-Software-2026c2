@@ -152,7 +152,8 @@ export default function MiNegocio() {
   const modulosActivos = negocio?.modulos_activos ?? [];
   // Configurar el negocio es del dueño, y la base también lo rechaza.
   const puedeConfigurar = puede(usuario, "configurar_negocio");
-  const prendidos = LISTA_MODULOS.filter((m) => estaPrendido(m.clave, modulosActivos)).map((m) => traducirModulo(m, t));
+  const visibles = LISTA_MODULOS.filter((m) => !m.oculto);
+  const prendidos = visibles.filter((m) => estaPrendido(m.clave, modulosActivos)).map((m) => traducirModulo(m, t));
   const nuevo = rubroElegido ? preset(rubroElegido, idioma) : null;
   const horarios = normalizarHorarios(negocio?.horarios);
   // "Insumos" se escribía a mano: en un taller esa palabra es "productos".
@@ -488,7 +489,7 @@ export default function MiNegocio() {
             partes={{
               cuantos: (
                 <span className="font-bold text-tinta">
-                  {prendidos.length} {t("negocio.modulosResumen.de")} {LISTA_MODULOS.length}
+                  {prendidos.length} {t("negocio.modulosResumen.de")} {visibles.length}
                 </span>
               ),
             }}
