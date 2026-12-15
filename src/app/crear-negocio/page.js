@@ -94,9 +94,8 @@ export default function CrearNegocio() {
     // La base ya dejó la cuenta adentro, como dueña (038). Se vuelve a leer
     // la fila entera y no sólo el negocio: el rol también cambió.
     await refrescarUsuario();
-    // Lo que sigue es elegir cómo se paga: el plan es del negocio, así que
-    // recién ahora hay a qué asignarlo (auditoría de sesión).
-    router.replace("/planes");
+    // Guardia consulta el acceso del negocio nuevo y dirige a Planes si hace falta.
+    router.replace("/");
   }
 
   return (
