@@ -3,7 +3,7 @@
 
 // Los módulos con pantalla de ejemplo, en el orden de la lista: los que se
 // entienden de un vistazo. Los otros se nombran al pie.
-export const MODULOS_DE_LA_BIENVENIDA = ["agenda", "clientes", "inventario", "ecuaciones", "lienzo", "dashboard"];
+export const MODULOS_DE_LA_BIENVENIDA = ["agenda", "clientes", "inventario", "ecuaciones", "dashboard"];
 export const MODULOS_AL_PIE = ["presupuesto", "equipo", "historial"];
 
 // Qué pestaña elige cada tecla en una lista de `cuantas`, como pide el patrón

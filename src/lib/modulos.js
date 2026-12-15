@@ -30,7 +30,9 @@ export const MODULOS = conClave({
   // pantallas sí lo nombran, con vocabulario() de presets.js.
   inventario: { icono: "cajas", ruta: "/inventario" },
   ecuaciones: { icono: "nota", ruta: "/ecuaciones" },
-  lienzo: { icono: "pincel", ruta: "/lienzo" },
+  // "oculto": no aparece en Módulos, el menú ni la bienvenida hasta que esté
+  // terminado. La página /lienzo y los colores de la landing siguen.
+  lienzo: { icono: "pincel", ruta: "/lienzo", oculto: true },
   // SCRUM-121. La clave sigue siendo "presupuesto" y no "aprobar": está
   // escrita en la lista de módulos de cada negocio que existe y en cada preset,
   // y cambiarla obligaba a migrar todo eso para decir lo mismo.

@@ -77,7 +77,8 @@ const DESTINOS = [
     ],
   },
   { href: "/ecuaciones", icono: "nota", modulo: "ecuaciones" },
-  { href: "/lienzo", icono: "pincel", modulo: "lienzo" },
+  // Lienzo, oculto hasta que esté terminado (MODULOS.lienzo.oculto); la página /lienzo sigue.
+  // (la entrada era href /lienzo, icono pincel)
   { href: "/aprobar", icono: "persona-check", modulo: "presupuesto" },
   // Oculto del menú hasta que esté terminado (R-10b); la página /respuestas sigue.
   // (la entrada era href /respuestas, icono chat)
