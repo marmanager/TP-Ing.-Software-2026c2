@@ -3599,6 +3599,7 @@ export default {
     sinSuscripcionTexto: "Para cambiarlo, salí de la vista maestra y entrá a este negocio.",
   },
   errores: {
+    cupo_negocios_alcanzado: "Alcanzaste el límite de negocios de tu plan. Para crear otro, necesitás un plan con más cupos.",
     mail_no_coincide: "El mail que escribiste no es el de tu cuenta.",
     cuenta_con_equipo: "Creaste un negocio en el que hay más gente. Sacalos del equipo antes de borrar tu cuenta, así el negocio no queda sin dueño.",
     suscripcion_activa: "Un negocio tuyo tiene la suscripción activa. Cancelala antes de borrar tu cuenta, así no te siguen cobrando.",

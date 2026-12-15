@@ -3548,6 +3548,7 @@ export default {
     },
   },
   errores: {
+    cupo_negocios_alcanzado: "You've reached your plan's business limit. To create another business, you need a plan with more slots.",
     mail_no_coincide: "The email you typed isn't your account's.",
     cuenta_con_equipo: "You created a business that has other people in it. Remove them from the team before deleting your account, so the business isn't left without an owner.",
     suscripcion_activa: "One of your businesses has an active subscription. Cancel it before deleting your account, so you aren't charged anymore.",
