@@ -33,6 +33,8 @@ export function useConsultaDashboard(pedir, claveBase, fallback) {
 
 // El marco común: título con "Actualizar", el cargando, la tarjeta de error
 // con "Reintentar" y, cuando salió bien, lo que cada dashboard dibuja.
+// children es una función: así no se arma (ni lee datos en null) mientras
+// carga o cuando falló.
 export function MarcoDashboard({ titulo, consulta, filas = 4, debajoDelTitulo, children }) {
   const { t } = useIdioma();
   const { respuesta, cargando, reintentar } = consulta;
@@ -48,7 +50,7 @@ export function MarcoDashboard({ titulo, consulta, filas = 4, debajoDelTitulo, c
           <ErrorGeneral>{mensajeDeRespuesta(respuesta, t)}</ErrorGeneral>
           <Boton onClick={reintentar}>{t("dashboard.reintentar")}</Boton>
         </Tarjeta>
-      ) : children}
+      ) : children()}
     </div>
   );
 }

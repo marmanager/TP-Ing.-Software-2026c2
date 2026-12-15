@@ -45,6 +45,7 @@ export default function ClientesDashboard({ periodo }) {
   const paginas = Math.ceil(ranking.length / TAMANO_RANKING);
 
   return <MarcoDashboard titulo={t("dashboard.categorias.clientes.nombre")} consulta={consulta}>
+    {() => (<>
       <div className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
         <div className="grid min-w-0 content-start gap-6">
           <Tarjeta>
@@ -100,5 +101,6 @@ export default function ClientesDashboard({ periodo }) {
         </Tarjeta>
       </div>
       <p className="mt-4 text-etiqueta text-tinta-media">{t("dashboard.consultado", { hora: horaDeConsulta(estadisticas.actualizado_en, locale) })}</p>
+    </>)}
   </MarcoDashboard>;
 }

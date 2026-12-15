@@ -33,6 +33,7 @@ export default function ResumenDashboard({ periodo }) {
 
   return (
     <MarcoDashboard titulo={t("dashboard.categorias.resumen.nombre")} consulta={consulta}>
+      {() => (<>
           <div className="grid min-w-0 auto-rows-fr gap-4 xl:grid-cols-2">
             {tarjetas.map((tarjeta) => (
               <Tarjeta key={tarjeta.clave} className="flex flex-col">
@@ -52,6 +53,7 @@ export default function ResumenDashboard({ periodo }) {
           <p className="mt-4 text-etiqueta text-tinta-media">
             {t("dashboard.consultado", { hora: horaDeConsulta(resumen.actualizado_en, locale) })}
           </p>
+      </>)}
     </MarcoDashboard>
   );
 }
