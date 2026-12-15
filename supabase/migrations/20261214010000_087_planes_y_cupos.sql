@@ -21,7 +21,7 @@ update suscripcion_precio p
 update suscripcion
    set descripcion = case nombre
      when 'Básico' then 'Hasta 3 empleados y 1 negocio.'
-     when 'Pro' then 'Hasta 10 empleados y 3 negocios.'
+     when 'Pro' then 'Hasta 10 empleados y 3 negocios. Soporte técnico con prioridad y acceso anticipado a nuevas funcionalidades.'
      else descripcion
    end
  where nombre in ('Básico', 'Pro');
