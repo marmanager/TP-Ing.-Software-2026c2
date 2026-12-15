@@ -47,6 +47,7 @@ export default function CobrosDashboard({ periodo }) {
   })) ?? [];
 
   return <MarcoDashboard titulo={t("dashboard.categorias.cobros.nombre")} consulta={consulta}>
+    {() => (<>
       <Tarjeta className="mb-6 min-w-0">
         <h3 className="text-subtitulo font-bold">{t("dashboard.cobros.total")}</h3>
         <p className="mt-2 break-words text-3xl font-bold text-completo tabular-nums" data-testid="cobros-total">{pesos(locale).format(estadisticas.total_cobrado)}</p>
@@ -98,5 +99,6 @@ export default function CobrosDashboard({ periodo }) {
         </Tarjeta>
       </div>
       <p className="mt-4 text-etiqueta text-tinta-media">{t("dashboard.consultado", { hora: horaDeConsulta(estadisticas.actualizado_en, locale) })}</p>
+    </>)}
   </MarcoDashboard>;
 }

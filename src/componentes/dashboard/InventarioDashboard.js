@@ -104,6 +104,7 @@ export default function InventarioDashboard() {
   ];
 
   return <MarcoDashboard titulo={t("dashboard.categorias.inventario.nombre")} consulta={consulta} filas={5} debajoDelTitulo={<p className="mb-5 text-tinta-media">{t("dashboard.inventario.situacion")}</p>}>
+    {() => (<>
       <div className={`mb-6 grid min-w-0 items-stretch gap-6 ${stock ? "xl:grid-cols-2" : ""}`}>
         {stock && <Tarjeta className="min-w-0">
           <figure aria-labelledby="inventario-categorias-titulo" aria-describedby="inventario-categorias-descripcion">
@@ -148,5 +149,6 @@ export default function InventarioDashboard() {
         {pedidos.total ? <ListaPedidos pedidos={pedidos.pedidos} /> : <p className="text-tinta-media">{t("dashboard.inventario.sinPedidos")}</p>}
       </Tarjeta> : <p className="text-etiqueta text-tinta-media">{t("dashboard.inventario.enCaminoApagado")}</p>}
       <p className="mt-4 text-etiqueta text-tinta-media">{t("dashboard.consultadoEl", { fecha: fecha(locale).format(new Date(estadisticas.actualizado_en)), hora: horaDeConsulta(estadisticas.actualizado_en, locale) })}</p>
+    </>)}
   </MarcoDashboard>;
 }
